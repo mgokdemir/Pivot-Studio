@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pivot Stüdyo — Kütüphane Örneği</title>
+<style>
+  body{margin:0;font:15px/1.55 "Segoe UI",system-ui,Roboto,Arial,sans-serif;color:#1d2430;background:#eef1f5}
+  .wrap{max-width:1400px;margin:0 auto;padding:24px 20px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  h2{font-size:18px;margin:34px 0 6px}
+  p{margin:4px 0 12px;color:#4b5563;max-width:900px}
+  code{background:#fff;border:1px solid #dde3ea;border-radius:5px;padding:1px 5px;font-size:13px}
+  pre{background:#1d2430;color:#e6edf5;border-radius:10px;padding:14px 16px;overflow:auto;font-size:12.5px;line-height:1.5}
+  .frame{border:1px solid #d6dde7;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(20,30,50,.06)}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .bar button{border:1px solid #cfd6e0;background:#fff;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .bar button:hover{border-color:#257de0;color:#257de0}
+  .log{background:#fff;border:1px solid #d6dde7;border-radius:10px;padding:10px 14px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:180px;overflow:auto;color:#394250}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pivot Stüdyo kütüphanesi</h1>
+  <p>Aynı sayfada iki bağımsız örnek çalışıyor. Kütüphane tek bir dosyadır (<code>pivot-studyo.js</code>), başka hiçbir dosyaya veya internet bağlantısına ihtiyaç duymaz.</p>
+
+  <h2>1. Tam uygulama</h2>
+  <p>Kullanıcı veriyi kendisi yükler (Excel, CSV, JSON, yapıştırma, web servisi).</p>
+  <pre>PivotStudyo.create('#tam', { height: 640, title: 'Pivot Stüdyo' });</pre>
+  <div class="frame"><div id="tam"></div></div>
+
+  <h2>2. Uygulamanıza gömülü kullanım</h2>
+  <p>Bu örnekte görünüm tamamen koddan yönetiliyor: aşağıdaki düğmeler <code>pv.setVisible({...})</code>, <code>pv.setTheme(...)</code> ve <code>pv.openHelp(...)</code> çağırır.</p>
+  <div class="bar" id="ctl">
+    <button data-v="panel">Paneli gizle / göster</button><button data-v="header">Üst çubuk</button><button data-v="source">Veri Kaynağı düğmesi</button>
+    <button data-v="reports">Raporlar düğmesi</button><button data-v="export">Dışa Aktar düğmesi</button><button data-v="help">Yardım ve ? işaretleri</button>
+  </div>
+  <div class="bar" id="thm">
+    <button data-t="acik">Tema: Açık</button><button data-t="koyu">Tema: Koyu</button><button data-t="lacivert">Tema: Lacivert</button><button data-t="kum">Tema: Kum</button>
+    <button id="hlp">Yardım: Filtreler bölümünü aç</button>
+  </div>
+  <div class="bar" id="calc">
+    <button id="c1">Koddan ekle: "Ort. Birim Maliyet" (toplamlar üzerinden) ve Değerlere koy</button>
+    <button id="c2">Koddan ekle: "Çeyrek" (her kayıt için)</button>
+    <button id="c3">Hesaplanan alanları listele</button>
+  </div>
+  <div class="bar" id="flt">
+    <button id="f1">Filtre: Malzeme IN (Rulman 6204, Conta Seti)</button>
+    <button id="f2">Filtre: Miktar ≥ 50</button>
+    <button id="f3">Filtreleri temizle</button>
+    <button id="v1">Görünümü kaydet: "Kodla kaydedilen"</button>
+    <button id="v2">Görünümü sıfırla</button>
+    <button id="v3">"Kodla kaydedilen" görünümünü uygula</button>
+  </div>
+  <div class="bar" id="pano">
+    <button id="d1">Pano: veriden otomatik oluştur ve aç</button>
+    <button id="d2">Panoya KPI ekle (koddan)</button>
+    <button id="d3">Panoya grafik ekle (koddan)</button>
+    <button id="d4">Pivot görünümüne dön</button>
+  </div>
+  <p>Veri koddan gelir, başlık çubuğu gizlidir, başlangıç düzeni hazırdır. Bir hücreye tıklayınca varsayılan detay penceresi yerine kendi kodunuz çalışır; düzen her değiştiğinde <code>onChange</code> tetiklenir.</p>
+<pre>const pv = PivotStudyo.create('#gomulu', {
+  data: stokHareketleri,               // nesne dizisi, satır dizisi, CSV/JSON metni
+  name: 'Stok Hareketleri',
+  showSource: false,                    // kullanıcı başka veri yükleyemesin
+  theme: 'lacivert',                    // 'acik' | 'koyu' | 'lacivert' | 'kum'
+  fieldTypes: { 'Tarih': 'date' },      // isteğe bağlı tür zorlama
+  calculatedFields: [                   // hesaplanan alanlar
+    { name: 'Tutar', formula: '[Miktar] * [Birim Maliyet]', level: 'row' }
+  ],
+  layout: { rows: [{f:'Depo'}], cols: [{f:'Tarih', grp:'q'}], vals: [{f:'Miktar', agg:'sum'}] },
+  onCellClick: info => { göster(info); return false; },   // false = varsayılan pencereyi açma
+  onChange: layout => console.log(layout)
+});</pre>
+  <div class="bar">
+    <button id="b1">Tablo</button><button id="b2">Çizgi grafik</button><button id="b3">Yığılmış sütun</button>
+    <button id="b4">Düzeni değiştir: Malzeme × Hareket</button><button id="b5">Excel'e aktar</button><button id="b6">Sonuç matrisini konsola yaz</button>
+  </div>
+  <div class="frame"><div id="gomulu"></div></div>
+  <h2>Olay günlüğü</h2>
+  <div class="log" id="log">Bir hücreye tıklayın veya alanları sürükleyin…</div>
+</div>
+
+<script src="pivot-studyo.js"></script>
+<script>
+  // 1) Tam uygulama
+  const tam = PivotStudyo.create('#tam', { height: 640, title: 'Pivot Stüdyo', storageKey: 'ornek.tam' });
+
+  // 2) Gömülü kullanım — kurgusal stok hareketleri
+  const stok = (() => {
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const depolar = ['Merkez Depo', 'Üretim Deposu', 'Sevkiyat Deposu'];
+    const malz = ['Çelik Levha', 'Rulman 6204', 'Hidrolik Hortum', 'Conta Seti', 'Elektrik Kablosu', 'Boya (RAL 7035)'];
+    const tip = ['Giriş', 'Çıkış', 'Transfer'];
+    const out = [];
+    for (let i = 0; i < 1800; i++) {
+      const d = new Date(Date.UTC(2025, 0, 1) + Math.floor(r() * 365) * 864e5);
+      const m = malz[Math.floor(r() * malz.length)];
+      out.push({ 'Belge No': 'SH-' + (50000 + i), 'Tarih': d.toISOString().slice(0, 10), 'Depo': depolar[Math.floor(r() * 3)],
+        'Malzeme': m, 'Hareket': tip[Math.floor(r() * 3)], 'Miktar': Math.ceil(r() * 120), 'Birim Maliyet': Math.round(40 + r() * 900) });
+    }
+    return out;
+  })();
+  const log = document.getElementById('log');
+  const yaz = t => { log.textContent = t + '\n' + log.textContent; };
+
+  const pv = PivotStudyo.create('#gomulu', {
+    data: stok, name: 'Stok Hareketleri', height: 560, showSource: false, theme: 'lacivert', storageKey: 'ornek.gomulu',
+    fieldTypes: { 'Tarih': 'date' },
+    calculatedFields: [{ name: 'Tutar', formula: '[Miktar] * [Birim Maliyet]', level: 'row' }],
+    layout: { rows: [{ f: 'Depo' }], cols: [{ f: 'Tarih', grp: 'q' }], vals: [{ f: 'Miktar', agg: 'sum' }] },
+    onCellClick: info => {
+      yaz('Hücre: ' + JSON.stringify({ satır: info.rows, sütun: info.cols, ölçü: info.measure, değer: info.value, kayıt: info.count }));
+      return false;
+    },
+    onChange: l => yaz('Düzen değişti: satırlar=' + l.rows.map(x => x.f).join(', ') + ' | sütunlar=' + l.cols.map(x => x.f).join(', ') + ' | değerler=' + l.vals.map(x => x.agg + ':' + x.f).join(', '))
+  });
+
+  document.getElementById('ctl').onclick = e => { const k = e.target.dataset.v; if (!k) return; const v = pv.getVisible(); pv.setVisible({ [k]: !v[k] }); yaz('setVisible({' + k + ': ' + !v[k] + '})'); };
+  document.getElementById('thm').onclick = e => { const t = e.target.dataset.t; if (t) { pv.setTheme(t); yaz("setTheme('" + t + "')"); } };
+  document.getElementById('c1').onclick = () => {
+    try {
+      pv.addCalculatedField({ name: 'Ort. Birim Maliyet', formula: 'BÖL([Tutar]; [Miktar])', level: 'agg' });
+      const l = pv.getLayout(); l.vals.push({ f: 'Ort. Birim Maliyet', agg: 'calc' }); pv.setLayout(l);
+      yaz("addCalculatedField({ name: 'Ort. Birim Maliyet', formula: 'BÖL([Tutar]; [Miktar])', level: 'agg' })");
+    } catch (e) { yaz('Hata: ' + e.message); }
+  };
+  document.getElementById('c2').onclick = () => {
+    try { pv.addCalculatedField({ name: 'Çeyrek', formula: '"Ç" & ÇEYREK([Tarih])', level: 'row' }); yaz("addCalculatedField({ name: 'Çeyrek', formula: '\"Ç\" & ÇEYREK([Tarih])' })"); }
+    catch (e) { yaz('Hata: ' + e.message); }
+  };
+  document.getElementById('c3').onclick = () => yaz('getCalculatedFields() → ' + JSON.stringify(pv.getCalculatedFields()));
+  document.getElementById('f1').onclick = () => { pv.setFilter('Malzeme', { in: ['Rulman 6204', 'Conta Seti'] }); yaz("setFilter('Malzeme', { in: ['Rulman 6204', 'Conta Seti'] })"); };
+  document.getElementById('f2').onclick = () => { pv.setFilter('Miktar', { op: 'gte', value: 50 }); yaz("setFilter('Miktar', { op: 'gte', value: 50 })"); };
+  document.getElementById('f3').onclick = () => { pv.clearFilters(); yaz('clearFilters()'); };
+  document.getElementById('v1').onclick = async () => { await pv.saveView('Kodla kaydedilen'); yaz("await saveView('Kodla kaydedilen')"); };
+  document.getElementById('v2').onclick = () => { pv.resetView(); yaz('resetView()'); };
+  document.getElementById('v3').onclick = async () => { try { await pv.applyView('Kodla kaydedilen'); yaz("await applyView('Kodla kaydedilen')"); } catch (e) { yaz('Hata: ' + e.message); } };
+  document.getElementById('d1').onclick = async () => { await pv.createDashboard('Stok Panosu', { auto: true }); await pv.openDashboard('Stok Panosu'); yaz("createDashboard('Stok Panosu', { auto: true }) + openDashboard()"); };
+  document.getElementById('d2').onclick = async () => { await pv.addWidget({ type: 'kpi', title: 'Toplam stok tutarı', w: 3, h: 2, K: { f: 'Tutar', agg: 'sum', dateF: 'Tarih', grain: 'q', cmp: 'prev' }, D: { prefix: '₺' } }); await pv.openDashboard(); yaz("addWidget({ type:'kpi', … })"); };
+  document.getElementById('d3').onclick = async () => { await pv.addWidget({ type: 'chart', title: 'Depolara göre hareket', w: 6, h: 4, L: { rows: [{ f: 'Depo' }], cols: [{ f: 'Hareket' }], vals: [{ f: 'Miktar', agg: 'sum' }], chart: 'stack' }, D: { palette: 'kurumsal', labels: true } }); await pv.openDashboard(); yaz("addWidget({ type:'chart', … })"); };
+  document.getElementById('d4').onclick = () => pv.setView('table');
+  document.getElementById('hlp').onclick = () => pv.openHelp('filtre');
+  document.getElementById('b1').onclick = () => pv.setView('table');
+  document.getElementById('b2').onclick = () => pv.setChart('line');
+  document.getElementById('b3').onclick = () => pv.setChart('stack');
+  document.getElementById('b4').onclick = () => pv.setLayout({ rows: [{ f: 'Malzeme', sort: 'vdesc' }], cols: [{ f: 'Hareket' }], vals: [{ f: 'Miktar', agg: 'sum' }] });
+  document.getElementById('b5').onclick = () => pv.exportExcel();
+  document.getElementById('b6').onclick = () => { const r = pv.getResult(); console.log(r); yaz('Sonuç: ' + r.matrix.length + ' satır × ' + r.matrix[0].length + ' sütun (konsola yazıldı)'); };
+</script>
+</body>
+</html>
