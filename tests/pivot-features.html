@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Pivot özellik testleri</title></head>
+<body>
+<div id="pivot"></div>
+<pre id="result">Çalışıyor...</pre>
+<script src="../pivot-studyo.js"></script>
+<script>
+(async()=>{
+try {
+  const equal=(actual,expected,name)=>{
+    if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(name+': '+JSON.stringify(actual));
+  };
+  const data=[
+    {group:'A',month:'Jan',value:100},{group:'A',month:'Feb',value:150},
+    {group:'B',month:'Jan',value:20},{group:'B',month:'Feb',value:30}
+  ];
+  let clicked;
+  const pv=PivotStudyo.create('#pivot',{
+    data,storageKey:'pivot-test-'+Math.random().toString(36).slice(2),fieldTypes:{group:'text',month:'text',value:'number'},
+    layout:{rows:[{f:'group'},{f:'month',sort:'desc'}],vals:[{f:'value',agg:'sum',show:'rr'}],opts:{tot:true,sub:true}},
+    onCellClick:info=>{clicked=info;return false;}
+  });
+  equal(pv.getResult().matrix.slice(1).map(r=>r[2]),[100,250,250,20,50,300,300],'Satırlarda birikim');
+  document.querySelector('#pivot tbody tr:nth-child(2) td').click();
+  equal([clicked.value,clicked.count],[250,2],'Birikimli hücre detayı');
+
+  pv.setLayout({rows:[{f:'group'}],cols:[{f:'month',sort:'desc'}],vals:[{f:'value',agg:'sum',show:'rc'}]});
+  equal(pv.getResult().matrix.slice(-3).map(r=>r.slice(1)),[[100,250,250],[20,50,50],[120,300,300]],'Sütunlarda birikim');
+  const saved=pv.getLayout();
+  await pv.saveView('Birikim testi');
+  pv.setFilter('group',{in:['A']});
+  equal(pv.getResult().matrix.at(-1).slice(1),[100,250,250],'Filtreli birikim');
+  await pv.applyView('Birikim testi');
+  equal(pv.getLayout().vals[0].show,'rc','Görünümde saklama');
+  await pv.deleteView('Birikim testi');
+  equal(pv.getLayout().rows,saved.rows,'Kaydedilen görünüm');
+
+  pv.openFilter('group');
+  const layer=document.querySelector('.pvs-layer');
+  layer.querySelector('[data-only="B"]').click();
+  layer.querySelector('[data-id=fApply]').click();
+  equal(pv.getRecords().map(r=>r.group),['B','B'],'Tek değer seçimi');
+  pv.setFilter('group',{in:['A']});
+  pv.openFilter('group');
+  layer.querySelector('[data-fa=none]').click();
+  layer.querySelector('[data-id=fApply]').click();
+  equal(pv.getRecords().length,0,'IN filtresinde tümünü kaldırma');
+
+  pv.clearFilters();
+  pv.setLayout({rows:[{f:'group'}],cols:[],vals:[{f:'value',agg:'sum',show:'pg'}]});
+  equal(pv.getResult().matrix[1][1],250/300*100,'Yüzde gösterimi');
+  pv.setData([
+    {group:'A',year:'2025',month:'01',value:10},{group:'A',year:'2025',month:'02',value:-3},
+    {group:'A',year:'2026',month:'01',value:20},{group:'B',year:'2026',month:'02',value:4}
+  ]);
+  pv.setLayout({rows:[{f:'group'}],cols:[{f:'year'},{f:'month'}],vals:[{f:'value',agg:'sum',show:'rc'}]});
+  equal(pv.getResult().matrix[2].slice(1),[10,7,20,'',27],'İç içe sütunlar, negatif ve boş değerler');
+  pv.setData(Array.from({length:65},(_,i)=>({value:i})));
+  pv.openFilter('value');
+  equal(layer.querySelector('[data-ft=list]').classList.contains('on'),true,'Sayısal değer listesi varsayılanı');
+  document.querySelector('#result').textContent='OK';
+  document.body.dataset.status='passed';
+} catch (error) {
+  document.querySelector('#result').textContent=error.stack;
+  document.body.dataset.status='failed';
+}
+})();
+</script>
+</body>
+</html>

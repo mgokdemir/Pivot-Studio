@@ -167,6 +167,9 @@ const CSS=`.pvs{
 .pvs .fvals label:hover{background:var(--soft)}
 .pvs .fvals label span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pvs .fvals label small{color:var(--faint)}
+.pvs .fval{display:flex;align-items:center}
+.pvs .fval label{flex:1;min-width:0}
+.pvs .fval button{flex:none}
 .pvs .frow{display:flex;gap:6px;align-items:center;margin:6px 0}
 .pvs .links{display:flex;gap:10px;font-size:12px}
 .pvs .links a{color:var(--accent);cursor:pointer}
@@ -496,7 +499,8 @@ const MON3=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas',
 const DAYS=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AGG={sum:'Toplam',count:'Adet',avg:'Ortalama',min:'En Küçük',max:'En Büyük',distinct:'Farklı Adet',calc:'Formül'};
 const AGG_BY_TYPE={number:['sum','count','avg','min','max','distinct'],date:['count','distinct','min','max'],text:['count','distinct'],count:['count'],calc:['calc']};
-const SHOW={v:'Değer',pg:'% Genel Toplam',pr:'% Satır Toplamı',pc:'% Sütun Toplamı'};
+const SHOW={v:'Değer',pg:'% Genel Toplam',pr:'% Satır Toplamı',pc:'% Sütun Toplamı',rr:'Birikimli toplam (satırlar)',rc:'Birikimli toplam (sütunlar)'};
+const isPct=v=>v.show==='pg'||v.show==='pr'||v.show==='pc';
 const GRP={y:'Yıl',q:'Yıl-Çeyrek',ym:'Yıl-Ay',m:'Ay',d:'Gün',wd:'Haftanın Günü'};
 const SORT={asc:'A → Z (artan)',desc:'Z → A (azalan)',vdesc:'Değere göre (büyükten küçüğe)',vasc:'Değere göre (küçükten büyüğe)'};
 const TYPE_LBL={number:'Sayı',text:'Metin',date:'Tarih'};
@@ -842,13 +846,13 @@ const HELP=[
  {id:'degerler',t:'Değerler ve özetleme',h:`<p><b>Değerler</b> bölgesindeki alanlar tablonun hücrelerinde hesaplanır. Alana tıklayıp <b>Özetleme</b> türünü seçin:</p>
   <ul><li><b>Toplam, Ortalama, En Küçük, En Büyük:</b> sayı alanları için.</li><li><b>Adet:</b> boş olmayan değerlerin sayısı.</li><li><b>Farklı Adet:</b> birbirinden farklı değerlerin sayısı (ör. kaç farklı müşteri).</li></ul>
   <p>Aynı alanı birden fazla kez ekleyebilirsiniz (ör. Toplam Tutar ve Ortalama Tutar); menüdeki <b>Bu değeri çoğalt</b> bunu kolaylaştırır. Değerler boşsa tablo kayıt sayısını gösterir.</p>`},
- {id:'gosterim',t:'Değeri yüzde olarak gösterme',h:`<p>Değerler'deki alanın menüsündeki <b>Değeri göster</b> seçeneği:</p>
+ {id:'gosterim',t:'Değeri gösterme',h:`<p>Değerler'deki alanın menüsündeki <b>Değeri göster</b> seçeneği:</p>
   <ul><li><b>% Genel Toplam:</b> her hücre tüm toplamın yüzde kaçı.</li><li><b>% Satır Toplamı:</b> satır içindeki pay (ör. bir bölgenin satışlarının yıllara dağılımı).</li><li><b>% Sütun Toplamı:</b> sütun içindeki pay (ör. 2025 satışlarının bölgelere dağılımı).</li></ul>
-  <p>Yüzde gösterimi en anlamlı sonucu Toplam ve Adet ile verir.</p>`},
+  <p><b>Birikimli toplam:</b> satır veya sütun ekseninde, geçerli sıralamaya göre hücre değerlerini toplar. İç içe gruplarda her üst grup için yeniden başlar. Genel toplamlar birikimli değildir; eksen yoksa normal değer gösterilir. En anlamlı sonucu Toplam ve Adet ile verir.</p>`},
  {id:'tarih',t:'Tarih gruplama',h:`<p>Satırlara veya sütunlara bir <b>tarih</b> alanı koyduğunuzda alana tıklayıp gruplamayı seçebilirsiniz: <b>Yıl</b>, <b>Yıl-Çeyrek</b>, <b>Yıl-Ay</b>, <b>Ay</b> (yıllardan bağımsız; mevsimsellik için), <b>Gün</b>, <b>Haftanın Günü</b>. Seçilen gruplama alanın yanında küçük bir etiket olarak görünür.</p>`},
  {id:'siralama',t:'Sıralama',h:`<p>Satır veya sütundaki alana tıklayıp sıralamayı seçin: <b>A → Z</b>, <b>Z → A</b> veya <b>değere göre</b> (ilk değer alanının toplamına göre büyükten küçüğe / küçükten büyüğe). Değere göre sıralama "en çok satan bölgeler" gibi sorular için idealdir. Sayılar ve tarihler doğal sırayla dizilir.</p>`},
  {id:'filtre',t:'Filtreler',h:`<p>Filtre için alan listesinde alanın üzerine gelip <b>huni</b> simgesine tıklayın (bölgelerdeki alanların menüsünde de <b>Filtrele…</b> vardır).</p>
-  <ul><li><b>Değer listesi:</b> görmek istediğiniz değerleri işaretleyin. Arama kutusu, <b>Tümünü seç / Hiçbirini seçme / Tersine çevir</b> kısayolları vardır. Yanlardaki sayılar diğer filtreler uygulandıktan sonraki kayıt sayısıdır.</li>
+  <ul><li><b>Değer listesi:</b> görmek istediğiniz değerleri işaretleyin veya bir değerin yanındaki <b>Yalnızca</b> düğmesiyle sadece onu seçin. Arama kutusu, <b>Tümünü seç / Hiçbirini seçme / Tersine çevir</b> kısayolları vardır. Yanlardaki sayılar diğer filtreler uygulandıktan sonraki kayıt sayısıdır.</li>
   <li><b>Aralık:</b> çok sayıda farklı değeri olan sayı ve tarih alanlarında en az / en çok sınırı girilir.</li></ul>
   <p>Filtre penceresi ekranın ortasında açılır ve iki sekmesi vardır:</p>
   <ul><li><b>Değer listesi:</b> görmek istediğiniz değerleri işaretleyin.</li>
@@ -1359,11 +1363,6 @@ function compute(){
   }
   const totCk=hasC?TOTAL:'';
   const rawV=(rid,ck,j)=>{const a=cells.get(rid+'\x1d'+ck);return a?aggVal(a[j],vals[j].agg):null;};
-  const val=(rid,ck,j)=>{
-    const x=rawV(rid,ck,j);const sh=vals[j].show;if(sh==='v'||x==null)return x;
-    let den;if(sh==='pg')den=rawV('0|',totCk,j);else if(sh==='pr')den=rawV(rid,totCk,j);else den=rawV('0|',ck,j);
-    return den?x/den:null;
-  };
   // sıralama
   const sortKids=node=>{
     const it=rowsI[node.lvl];const arr=[...node.ch.values()];const so=it.sort||'asc';
@@ -1383,6 +1382,41 @@ function compute(){
   }
   let colNote='';
   if(colKeys.length>250){colNote=`Sütun sayısı çok fazla (${fmtInt(colKeys.length)}); ilk 250 sütun gösteriliyor.`;colKeys=colKeys.slice(0,250);}
+  const running=new Map();
+  const val=(rid,ck,j)=>{
+    const x=rawV(rid,ck,j),sh=vals[j].show;
+    if(x==null||sh==='v'||(vals[j].fd.type==='date'&&(vals[j].agg==='min'||vals[j].agg==='max')&&(sh==='rr'||sh==='rc')))return x;
+    if(sh==='rr'&&nR&&rid!=='0|'){
+      const key='r'+j+'\x1d'+ck;
+      if(!running.has(key)){
+        const out=new Map();
+        const visit=node=>{let sum=0;for(const child of sortKids(node)){const v=rawV(child.id,ck,j);if(v!=null){sum+=v;out.set(child.id,sum);}if(child.ch.size)visit(child);}};
+        visit(root);running.set(key,out);
+      }
+      return running.get(key).get(rid)??null;
+    }
+    if(sh==='rc'&&hasC&&ck!==TOTAL){
+      const key='c'+j+'\x1d'+rid;
+      if(!running.has(key)){
+        const out=new Map();let prefix=null,sum=0;
+        for(const parts of colKeys){const p=parts.slice(0,-1).join(SEP),k=parts.join(SEP);if(p!==prefix){prefix=p;sum=0;}const v=rawV(rid,k,j);if(v!=null){sum+=v;out.set(k,sum);}}
+        running.set(key,out);
+      }
+      return running.get(key).get(ck)??null;
+    }
+    if(!isPct(vals[j]))return x;
+    const den=sh==='pg'?rawV('0|',totCk,j):sh==='pr'?rawV(rid,totCk,j):rawV('0|',ck,j);
+    return den?x/den:null;
+  };
+  const runningKeys=(parts,axis)=>{
+    if(!parts.length)return null;
+    if(axis==='rr'){
+      let node=root;for(const k of parts.slice(0,-1)){node=node.ch.get(k);if(!node)return null;}
+      const keys=[];for(const child of sortKids(node)){keys.push(child.key);if(child.key===parts[parts.length-1])break;}return new Set(keys);
+    }
+    const prefix=parts.slice(0,-1).join(SEP),keys=[];
+    for(const p of colKeys){if(p.slice(0,-1).join(SEP)!==prefix)continue;keys.push(p[p.length-1]);if(p.join(SEP)===parts.join(SEP))break;}return new Set(keys);
+  };
   // satır yerleşimi
   const body=[];const dataRows=[];const tgIds=[];
   const build=node=>{
@@ -1396,11 +1430,11 @@ function compute(){
   };
   if(nR){for(const c of sortKids(root))body.push(...build(c));}
   else if(nRec||hasC){const r={cells:[`<th class="rl">Toplam</th>`],rid:'0|',parts:[],kind:'leaf'};body.push(r);dataRows.push(r);}
-  return{tgIds,rowsI,colsI,vals,implicit,nv,hasC,cells,root,colKeys,colNote,body,dataRows,val,rawV,totCk,nRec,ms:performance.now()-t0,valName:j=>valName(vals[j])};
+  return{tgIds,rowsI,colsI,vals,implicit,nv,hasC,cells,root,colKeys,colNote,body,dataRows,val,rawV,runningKeys,totCk,nRec,ms:performance.now()-t0,valName:j=>valName(vals[j])};
 }
 function fmtVal(x,v){
   if(x==null||(typeof x==='number'&&!isFinite(x)))return '';
-  if(v.show&&v.show!=='v')return pctF.format(x);
+  if(isPct(v))return pctF.format(x);
   if(v.fd&&v.fd.type==='date'&&(v.agg==='min'||v.agg==='max'))return fmtDate(x);
   if(v.agg==='count'||v.agg==='distinct')return fmtInt(x);
   return nf(S.opts.dec,S.opts.dec).format(x);
@@ -1449,7 +1483,7 @@ function tableHTML(P,limit=3000){
     vcols.forEach((c,ci)=>{
       const x=P.val(r.rid,c.ck,c.j);const v=P.vals[c.j];let st='';
       if(heat&&!c.tot&&(r.kind==='leaf'||r.kind==='col')&&x!=null){const H=heat[c.j];const t=H.mx>H.mn?(x-H.mn)/(H.mx-H.mn):1;st=` style="background:rgba(${CH().heat},${(0.06+t*0.5).toFixed(3)})"`;}
-      const dv=x==null?'':(v.show&&v.show!=='v'?x*100:x);let inner=fmtVal(x,v);
+      const dv=x==null?'':(isPct(v)?x*100:x);let inner=fmtVal(x,v);
       const fx=cfx?cfx(r,c,ci,x):null;
       if(fx){const cs=cfCellStyle(fx);if(cs)st=` style="${cs}"`;if(fx.hide)inner='<span class="cfh">'+inner+'</span>';if(fx.icon)inner=`<span class="cfi" style="color:${fx.icon.color}">${fx.icon.ch}</span>`+inner;}
       h+=`<td class="${c.tot?'tc':''}${x<0&&!(fx&&fx.fg)?' neg':''}" data-r="${ri}" data-c="${ci}" data-v="${dv}"${st}>${inner}</td>`;
@@ -1527,7 +1561,7 @@ function palette(D){const C=CH();const k=(D&&D.palette)||'tema';
 function mkFmt(D){D=D||{};const dec=D.dec!=null&&D.dec!==''?+D.dec:null,pre=D.prefix||'',suf=D.suffix||'';
   const num=(v,d)=>nf(d,d).format(v);
   return{
-    val:(v,s)=>{if(v==null||!isFinite(v))return '';const sv=s&&s.v;if(sv&&sv.show&&sv.show!=='v')return pctF.format(v);if(sv&&sv.fd&&sv.fd.type==='date'&&(sv.agg==='min'||sv.agg==='max'))return fmtDate(v);
+    val:(v,s)=>{if(v==null||!isFinite(v))return '';const sv=s&&s.v;if(sv&&isPct(sv))return pctF.format(v);if(sv&&sv.fd&&sv.fd.type==='date'&&(sv.agg==='min'||sv.agg==='max'))return fmtDate(v);
       return pre+(dec!=null?num(v,dec):fmtVal(v,sv||{agg:'sum'}))+suf;},
     axis:(v,pct)=>pct?pct0.format(v):pre+(D.compact===false?num(v,dec??0):cmpF.format(v))+suf,
     short:(v,pct)=>pct?pctF.format(v):pre+(D.compact===false?num(v,dec??S.opts.dec):cmpF.format(v))+suf};}
@@ -1586,7 +1620,7 @@ function drawChart(cd,W,o){
       if(d.v/tot>=0.03&&R>=50){const m=(a+a1)/2;const[lx,ly]=p(R+12,m);
         svg+=`<text x="${lx}" y="${ly+4}" font-size="11" fill="${C.label}" text-anchor="${Math.cos(m)>=0?'start':'end'}">${D.labels?esc(trunc(d.name,14))+' ':''}${pctF.format(d.v/tot)}</text>`;}
       a=a1;});
-    if(r0&&items.length&&r0>26){svg+=`<text x="${cx}" y="${cy+(r0>40?-1:5)}" text-anchor="middle" font-size="${Math.min(22,Math.max(12,r0/2.6))}" font-weight="700" fill="${C.text}">${F.short(tot,s.v.show&&s.v.show!=='v')}</text>${r0>40?`<text x="${cx}" y="${cy+17}" text-anchor="middle" font-size="11" fill="${C.axis}">Toplam</text>`:''}`;}
+    if(r0&&items.length&&r0>26){svg+=`<text x="${cx}" y="${cy+(r0>40?-1:5)}" text-anchor="middle" font-size="${Math.min(22,Math.max(12,r0/2.6))}" font-weight="700" fill="${C.text}">${F.short(tot,isPct(s.v))}</text>${r0>40?`<text x="${cx}" y="${cy+17}" text-anchor="middle" font-size="11" fill="${C.axis}">Toplam</text>`:''}`;}
     let note='';if(cd.series.length>1)note='Pasta/halka grafikte tek seri gösterilir: '+s.name+'.';if(negs>0)note+=(note?' ':'')+'Boş, sıfır veya negatif değerler gösterilmez.';
     return{svg:wrap(H,svg,L),tips,note};
   }
@@ -1599,7 +1633,7 @@ function drawChart(cd,W,o){
       tips.push(`<b>${esc(d.name)}</b>`+tipRow(col,s.name,F.val(d.v,s))+tipRow('transparent','Pay',pctF.format(d.v/tot)));
       svg+=`<rect class="mk" x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${Math.max(0,r.w-2).toFixed(1)}" height="${Math.max(0,r.h-2).toFixed(1)}" rx="4" fill="${col}" data-tip="${tips.length-1}" data-ci="${d.ci}"${dim(d.ci)}/>`;
       if(r.w>58&&r.h>30){const mx=Math.floor((r.w-12)/6.6);svg+=`<text x="${(r.x+7).toFixed(1)}" y="${(r.y+17).toFixed(1)}" font-size="12" font-weight="600" fill="#fff" style="pointer-events:none">${esc(trunc(d.name,mx))}</text>`;
-        if(r.h>46)svg+=`<text x="${(r.x+7).toFixed(1)}" y="${(r.y+33).toFixed(1)}" font-size="11.5" fill="#fff" fill-opacity=".9" style="pointer-events:none">${esc(F.short(d.v,s.v.show&&s.v.show!=='v'))} · ${pctF.format(d.v/tot)}</text>`;}});
+        if(r.h>46)svg+=`<text x="${(r.x+7).toFixed(1)}" y="${(r.y+33).toFixed(1)}" font-size="11.5" fill="#fff" fill-opacity=".9" style="pointer-events:none">${esc(F.short(d.v,isPct(s.v)))} · ${pctF.format(d.v/tot)}</text>`;}});
     if(!rects.length)svg+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="${C.faint}">Gösterilecek pozitif değer yok</text>`;
     return{svg:wrap(H,svg,{top:{svg:'',h:0},bot:{svg:'',h:0}}),tips,note:cd.series.length>1?'Ağaç haritasında tek seri gösterilir: '+s.name+'.':''};
   }
@@ -1616,7 +1650,7 @@ function drawChart(cd,W,o){
       vis.forEach((x,j)=>{const v=x.data[i];const t=v==null||mx===mn?0.5:(v-mn)/(mx-mn);
         tips.push(`<b>${esc(c.label)}</b>`+tipRow(`rgba(${C.heat},${(0.12+0.85*t).toFixed(2)})`,x.name,F.val(v,x)));
         svg+=`<rect class="mk" x="${(left+j*colW+1).toFixed(1)}" y="${(y+1).toFixed(1)}" width="${Math.max(0,colW-2).toFixed(1)}" height="${Math.max(0,cellH-2).toFixed(1)}" rx="3" fill="${v==null?C.grid:`rgba(${C.heat},${(0.12+0.85*t).toFixed(2)})`}" data-tip="${tips.length-1}" data-ci="${i}"${dim(i)}/>`;
-        if(v!=null&&colW>46&&cellH>15)svg+=`<text x="${(left+j*colW+colW/2).toFixed(1)}" y="${(y+cellH/2+4).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="${t>0.55?'#fff':C.label}" style="pointer-events:none">${esc(F.short(v,x.v.show&&x.v.show!=='v'))}</text>`;});});
+        if(v!=null&&colW>46&&cellH>15)svg+=`<text x="${(left+j*colW+colW/2).toFixed(1)}" y="${(y+cellH/2+4).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="${t>0.55?'#fff':C.label}" style="pointer-events:none">${esc(F.short(v,isPct(x.v)))}</text>`;});});
     return{svg:wrap(H,svg,{top:{svg:'',h:0},bot:{svg:'',h:0}}),tips,note:vis.length<2?'Isı haritası en iyi, Sütunlar bölgesinde bir alan olduğunda çalışır (satır × sütun).':''};
   }
   /* ---------- kartezyen grafikler ---------- */
@@ -1636,7 +1670,7 @@ function drawChart(cd,W,o){
   if(hi<=lo){hi=lo+(Math.abs(lo)||1);}
   const small=o.H&&o.H<230;
   const ticks=niceTicks(lo,hi,horiz?(W<420?4:6):(small?3:5)),d0=ticks[0],d1=ticks[ticks.length-1];
-  const allPct=pct100||(vis.length>0&&vis.every(s=>s.v.show&&s.v.show!=='v'));
+  const allPct=pct100||(vis.length>0&&vis.every(s=>isPct(s.v)));
   const fa=v=>F.axis(v,allPct);
   const fv=(v,s)=>pct100?pctF.format(v):F.val(v,s);
   const flab=(v,s)=>F.short(v,allPct);
@@ -1756,15 +1790,18 @@ function renderRaw(out){
 function drill(ri,ci){
   if(!LASTP||!LASTP.T)return;const{P,T}=LASTP;const r=T.meta[ri],c=T.vcols[ci];if(!r||!c)return;
   const filt=compileFilters();const cparts=c.ck===TOTAL||c.ck===''?null:c.ck.split(SEP);
+  const measure=P.vals[c.j],sh=measure.fd.type==='date'&&(measure.agg==='min'||measure.agg==='max')?'v':measure.show;
+  const rkeys=sh==='rr'&&r.parts.length?P.runningKeys(r.parts,'rr'):null;
+  const ckeys=sh==='rc'&&cparts?P.runningKeys(cparts,'rc'):null;
   const recs=S.data.filter(row=>{if(!filt(row))return false;
-    for(let l=0;l<r.parts.length;l++)if(dimKey(P.rowsI[l],row)!==r.parts[l])return false;
-    if(cparts)for(let l=0;l<cparts.length;l++)if(dimKey(P.colsI[l],row)!==cparts[l])return false;return true;});
+    for(let l=0;l<r.parts.length;l++){const k=dimKey(P.rowsI[l],row);if(rkeys&&l===r.parts.length-1?!rkeys.has(k):k!==r.parts[l])return false;}
+    if(cparts)for(let l=0;l<cparts.length;l++){const k=dimKey(P.colsI[l],row);if(ckeys&&l===cparts.length-1?!ckeys.has(k):k!==cparts[l])return false;}return true;});
   const crumbs=[...r.parts.map((k,l)=>P.rowsI[l].f+': '+labelOf(P.rowsI[l],k)),...(cparts?cparts.map((k,l)=>P.colsI[l].f+': '+labelOf(P.colsI[l],k)):[])];
   const lbl=(it,k)=>k===BLANK?null:labelOf(it,k);
   const info={rows:Object.fromEntries(r.parts.map((k,l)=>[P.rowsI[l].f,lbl(P.rowsI[l],k)])),cols:cparts?Object.fromEntries(cparts.map((k,l)=>[P.colsI[l].f,lbl(P.colsI[l],k)])):{},
     measure:P.valName(c.j),value:P.val(r.rid,c.ck,c.j),isTotal:r.kind==='sub'||r.kind==='gt'||c.ck===TOTAL,count:recs.length,records:()=>recs.map(toObj)};
   if(emit('cellClick',info)===false)return;
-  openModal('Detay — '+fmtInt(recs.length)+' kayıt',`<div class="small" style="margin-bottom:10px">${hq('detay','Hücre detayı')} ${crumbs.length?esc(crumbs.join('  ·  ')):'Tüm kayıtlar'}${recs.length>1000?' — ilk 1.000 kayıt gösteriliyor':''}</div>
+  openModal('Detay — '+fmtInt(recs.length)+' kayıt',`<div class="small" style="margin-bottom:10px">${hq('detay','Hücre detayı')} ${crumbs.length?esc(crumbs.join('  ·  ')):'Tüm kayıtlar'}${rkeys||ckeys?' · Birikime dahil önceki değerler de gösteriliyor':''}${recs.length>1000?' — ilk 1.000 kayıt gösteriliyor':''}</div>
     <div style="margin-bottom:10px"><button class="btn" data-id="drillX">Excel'e aktar (.xlsx)</button></div><div style="overflow:auto">${rawTableHTML(recs,1000)}</div>`,true);
   $('[data-id=drillX]').onclick=()=>exportRecs(recs,'detay');
 }
@@ -1930,7 +1967,7 @@ function chipMenu(z,i,el){
   let h=`<div class="ph">${esc(z==='vals'?valName(it):it.f)}</div>`;
   if(z==='vals'){
     h+='<div class="pl">Özetleme '+hq('degerler','Özetleme')+'</div>'+AGG_BY_TYPE[fd.type].map(a=>pi('agg:'+a,AGG[a],it.agg===a)).join('');
-    h+='<div class="pl">Değeri göster '+hq('gosterim','Yüzde gösterimi')+'</div>'+Object.keys(SHOW).map(s=>pi('show:'+s,SHOW[s],(it.show||'v')===s)).join('');
+    h+='<div class="pl">Değeri göster '+hq('gosterim','Değer gösterimi')+'</div>'+Object.keys(SHOW).filter(s=>!((s==='rr'||s==='rc')&&fd.type==='date'&&(it.agg==='min'||it.agg==='max'))).map(s=>pi('show:'+s,SHOW[s],(it.show||'v')===s)).join('');
     h+='<hr>'+pi('dup','Bu değeri çoğalt')+pi('rm','Kaldır',false,'danger');
   }else{
     if(fd.type==='date')h+='<div class="pl">Tarih gruplama '+hq('tarih','Tarih gruplama')+'</div>'+Object.keys(GRP).map(g=>pi('grp:'+g,GRP[g],(it.grp||'ym')===g)).join('');
@@ -1940,7 +1977,7 @@ function chipMenu(z,i,el){
   }
   openPop(el,h,act=>{
     const[a,v]=act.split(':');
-    if(a==='agg'){it.agg=v;}else if(a==='show'){it.show=v;}else if(a==='grp'){it.grp=v;S.collapsed.clear();}
+    if(a==='agg'){it.agg=v;if(fd.type==='date'&&(v==='min'||v==='max')&&(it.show==='rr'||it.show==='rc'))it.show='v';}else if(a==='show'){it.show=v;}else if(a==='grp'){it.grp=v;S.collapsed.clear();}
     else if(a==='sort'){it.sort=v;}
     else if(a==='dup'){S.vals.splice(i+1,0,{...it,agg:it.agg==='sum'&&fd.type==='number'?'avg':it.agg});}
     else if(a==='filter'){openFilter(it.f,el);return;}
@@ -1965,8 +2002,7 @@ function openFilter(f){
   const lab=k=>k===BLANK?'(Boş)':isD?fmtDate(+k,false):isN?nf(0,4).format(+k):k;
   const ops=OPS_BY_TYPE[fd.type]||OPS_BY_TYPE.text;
   const c0=cur&&cur.mode==='cond'?cur:{op:'in',vals:[],v:'',v2:''};
-  let tab=cur&&cur.mode==='cond'?'cond':(!cur&&fd.type!=='text'&&keys.length>60?'cond':'list');
-  if(!cur&&tab==='cond'&&(isN||isD))c0.op='between';
+  let tab=cur&&cur.mode==='cond'?'cond':'list';
   const inpType=isD?'date':'text';
   openModal('Filtre: '+f,`<div class="fdlg">
     <div class="tabs" data-id="fTabs"><button data-ft="list">Değer listesi</button><button data-ft="cond">Koşul (IN, içerir, &gt;, …)</button><span style="flex:1"></span><span style="align-self:center">${hq('filtre','Filtreler')}</span></div>
@@ -1992,7 +2028,7 @@ function openFilter(f){
   const inSet=inMode?listKeySet(fd,cur.in):null,exSet=cur&&cur.mode==='list'&&!inMode?listKeySet(fd,cur.ex):null;
   const sel=new Set(keys.filter(k=>inMode?inSet.has(k):!(exSet&&exSet.has(k))));
   $('[data-id=fOp]').value=ops.includes(c0.op)?c0.op:'in';
-  const draft=()=>{if(tab==='list')return inMode?(sel.size===keys.length?{mode:'list',ex:[]}:{mode:'list',in:keys.filter(k=>sel.has(k))}):{mode:'list',ex:keys.filter(k=>!sel.has(k))};
+  const draft=()=>{if(tab==='list')return inMode&&sel.size?(sel.size===keys.length?{mode:'list',ex:[]}:{mode:'list',in:keys.filter(k=>sel.has(k))}):{mode:'list',ex:keys.filter(k=>!sel.has(k))};
     const op=$('[data-id=fOp]').value;return{mode:'cond',op,vals:(op==='in'||op==='notin')?parseInList($('[data-id=fList]').value):[],v:$('[data-id=fV]').value.trim(),v2:$('[data-id=fV2]').value.trim()};};
   const info=()=>{const d=draft();let n=base,extra='';
     const act=d.mode==='list'?(d.in?d.in.length>0:d.ex.length>0):condActive(d);
@@ -2004,7 +2040,7 @@ function openFilter(f){
     $('[data-id=fInfo]').innerHTML=(act?`Bu filtreyle <b>${fmtInt(n)}</b> kayıt kalıyor`:`Filtre yok — <b>${fmtInt(base)}</b> kayıt`)+` <span style="color:var(--faint)">(diğer filtreler uygulandıktan sonra ${fmtInt(base)} kayıt)</span>`+extra;};
   const drawList=()=>{const q=($('[data-id=fSrch]').value||'').toLocaleLowerCase('tr');const box=$('[data-id=fVals]');
     const vis=keys.filter(k=>!q||lab(k).toLocaleLowerCase('tr').includes(q));
-    box.innerHTML=vis.slice(0,1000).map(k=>`<label><input type="checkbox" data-k="${esc(k)}"${sel.has(k)?' checked':''}><span>${esc(lab(k))}</span><small>${fmtInt(counts.get(k))}</small></label>`).join('')+(vis.length>1000?`<div class="small" style="padding:4px">+${fmtInt(vis.length-1000)} değer daha — aramayı daraltın veya Koşul sekmesini kullanın</div>`:'')+(!vis.length?'<div class="small" style="padding:4px">Eşleşme yok</div>':'');
+    box.innerHTML=vis.slice(0,1000).map(k=>`<div class="fval"><label><input type="checkbox" data-k="${esc(k)}"${sel.has(k)?' checked':''}><span>${esc(lab(k))}</span><small>${fmtInt(counts.get(k))}</small></label><button type="button" class="btn sm" data-only="${esc(k)}" aria-label="Yalnızca ${esc(lab(k))} seç">Yalnızca</button></div>`).join('')+(vis.length>1000?`<div class="small" style="padding:4px">+${fmtInt(vis.length-1000)} değer daha — aramayı daraltın veya Koşul sekmesini kullanın</div>`:'')+(!vis.length?'<div class="small" style="padding:4px">Eşleşme yok</div>':'');
     box._vis=vis;$('[data-id=fSelInfo]').textContent=`${fmtInt(sel.size)} / ${fmtInt(keys.length)} seçili`;};
   const opUI=()=>{const op=$('[data-id=fOp]').value;const isIn=op==='in'||op==='notin',none=op==='blank'||op==='notblank';
     $('[data-id=fInBox]').hidden=!isIn;$('[data-id=fOneBox]').style.display=isIn||none?'none':'flex';$('[data-id=fV2]').style.display=$('[data-id=fAnd]').style.display=op==='between'?'':'none';
@@ -2014,6 +2050,7 @@ function openFilter(f){
   $('[data-id=fTabs]').onclick=e=>{const b=e.target.closest('[data-ft]');if(b)setTab(b.dataset.ft);};
   $('[data-id=fSrch]').addEventListener('input',drawList);
   $('[data-id=fVals]').addEventListener('change',e=>{const k=e.target.dataset.k;if(k==null)return;e.target.checked?sel.add(k):sel.delete(k);$('[data-id=fSelInfo]').textContent=`${fmtInt(sel.size)} / ${fmtInt(keys.length)} seçili`;info();});
+  $('[data-id=fVals]').addEventListener('click',e=>{const b=e.target.closest('[data-only]');if(!b)return;sel.clear();sel.add(b.dataset.only);drawList();info();});
   $('[data-id=mBody]').addEventListener('click',e=>{const a=e.target.closest('[data-fa]');if(!a)return;const act=a.dataset.fa;
     if(act==='all'||act==='none'||act==='inv'){($('[data-id=fVals]')._vis||keys).forEach(k=>{if(act==='all')sel.add(k);else if(act==='none')sel.delete(k);else sel.has(k)?sel.delete(k):sel.add(k);});drawList();info();}
     else if(act==='fromsel'){const pick=keys.filter(k=>sel.has(k));$('[data-id=fList]').value=(pick.length===keys.length?[]:pick).map(lab).join('\n');if(pick.length===keys.length)toast('Değer listesinde tüm değerler seçili; önce istediklerinizi işaretleyin.');info();}
@@ -2646,7 +2683,7 @@ function cfPrepare(P,rows,vcols){
     return{rule,inCol,inRow,stats};});
   return(r,c,ci,x)=>{if(x==null||!isFinite(x))return null;const out={};
     for(const p of prep){if(!p.inRow(r)||!p.inCol(c))continue;const st=p.stats.get(p.rule.percol?ci:0);if(!st)continue;
-      const pv=P.vals[c.j];cfApply(p.rule,x,st,pv.show&&pv.show!=='v'?0.01:1,out);}
+      const pv=P.vals[c.j];cfApply(p.rule,x,st,isPct(pv)?0.01:1,out);}
     return Object.keys(out).length?out:null;};
 }
 function cfCellStyle(fx){const st=[];if(fx.bg)st.push('background-color:'+fx.bg);if(fx.fg)st.push('color:'+fx.fg);if(fx.bold)st.push('font-weight:700');
@@ -2706,7 +2743,7 @@ function openCFEditor(idx,type){
   const r=isNew?{id:uid(),on:true,type,vf:'*',percol:false,totals:false,...clone(base[type])}:clone(S.cf[idx]);
   const vals=S.vals.length?S.vals.map(v=>({show:'v',...v})):[{f:COUNT_F,agg:'count',show:'v'}];
   const draw=()=>{
-    const pctNote=r.vf&&r.vf!=='*'&&(vals.find(v=>vkey(v)===r.vf)||{}).show!=='v'&&vals.find(v=>vkey(v)===r.vf)?'<div class="small">Bu alan yüzde olarak gösteriliyor; eşikleri yüzde olarak girin (ör. 25).</div>':'';
+    const pctNote=r.vf&&r.vf!=='*'&&vals.find(v=>vkey(v)===r.vf&&isPct(v))?'<div class="small">Bu alan yüzde olarak gösteriliyor; eşikleri yüzde olarak girin (ör. 25).</div>':'';
     let h=`<div class="wtypes">${Object.keys(CF_TYPES).map(t=>`<button data-cft="${t}" class="${r.type===t?'on':''}">${CF_TYPES[t]}</button>`).join('')}</div>
       <div class="wrow"><span>Uygulanacak değer</span><select class="inp" data-cfk="vf"><option value="*">Tüm değer alanları</option>${vals.map(v=>`<option value="${esc(vkey(v))}"${vkey(v)===r.vf?' selected':''}>${esc(valName(v))}</option>`).join('')}</select></div>
       <div class="wrow"><span>Kapsam</span><div class="cbs"><label><input type="checkbox" data-cfk="percol"${r.percol?' checked':''}> Her sütunu ayrı değerlendir</label><label><input type="checkbox" data-cfk="totals"${r.totals?' checked':''}> Toplam ve ara toplamlara da uygula</label></div></div>`;
@@ -2740,7 +2777,7 @@ function openCFEditor(idx,type){
   const preview=()=>{const box=$('[data-id=cfPrev]');if(!box)return;const tv=cfTargetValues(r);
     if(!tv.length){box.innerHTML='<div class="small" style="text-align:left">Önizleme için tabloda değer olmalı.</div>';return;}
     const xs=tv.map(t=>t.x);const st=cfStats(xs);const s=st.sorted;const pick=[0,.1,.25,.5,.75,.9,1].map(q=>s[Math.min(s.length-1,Math.round(q*(s.length-1)))]);
-    const pv=tv[0].v;const k=pv.show&&pv.show!=='v'?0.01:1;
+    const pv=tv[0].v;const k=isPct(pv)?0.01:1;
     box.innerHTML=pick.map(x=>{const o={};cfApply(r,x,st,k,o);const txt=fmtVal(x,pv);
       return `<div style="${cfCellStyle(o)}">${o.icon?`<span class="cfi" style="color:${o.icon.color}">${o.icon.ch}</span>`:''}${o.hide?'<span class="cfh">'+esc(txt)+'</span>':esc(txt)}</div>`;}).join('');};
   const read=()=>{$$('[data-cfk]',$('[data-id=mBody]')).forEach(el=>{r[el.dataset.cfk]=el.type==='checkbox'?el.checked:el.value;});

@@ -74,11 +74,15 @@ Modül olarak da kullanılabilir (UMD): `const PivotStudyo = require('./pivot-st
 - `sort`: `asc`, `desc`, `vdesc` (değere göre azalan), `vasc`
 - `grp` (tarih alanları): `y` yıl, `q` çeyrek, `ym` yıl-ay, `m` ay, `d` gün, `wd` haftanın günü
 - `agg`: `sum`, `count`, `avg`, `min`, `max`, `distinct`
-- `show`: `v` değer, `pg` % genel toplam, `pr` % satır toplamı, `pc` % sütun toplamı
+- `show`: `v` değer, `pg` % genel toplam, `pr` % satır toplamı, `pc` % sütun toplamı, `rr` satırlarda birikimli toplam, `rc` sütunlarda birikimli toplam
 - `__count`: "Kayıt Sayısı" alanı
 - `collapsed`, `hidden`: daraltılmış satır grupları ve gizlenen grafik serileri (görünümle birlikte saklanır).
 
+Birikimli toplam, filtre sonrası hücre değerlerini seçilen eksendeki mevcut sıralamada toplar; iç içe gruplarda her üst grup için yeniden başlar. Ara toplamlar kendi seviyelerinde birikir, genel toplamlar normal özet değeridir. Eksen yoksa normal değer gösterilir. Boş hücreler boş kalır; Toplam ve Adet dışındaki özetlerde hesaplanan hücre değerleri toplanır. Tarih alanlarının en küçük/en büyük özetleri biriktirilmez.
+
 ### Filtreler
+
+Filtre penceresinde değer listesi varsayılan olarak açılır. Bir değerin yanındaki **Yalnızca** düğmesi tüm diğer seçimleri kaldırır; aramayla değerleri bulabilir ve ardından **Uygula**'ya basabilirsiniz. Mevcut koşul filtreleri koşul sekmesinde açılır.
 
 Liste filtresi iki şekilde tanımlanabilir:
 
