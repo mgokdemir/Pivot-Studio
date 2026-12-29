@@ -1,6 +1,18 @@
-# Pivot Stüdyo — JavaScript kütüphanesi (v1.5.1)
+# Pivot Stüdyo — JavaScript kütüphanesi (v1.20.1)
 
-Web uygulamalarına gömülebilen, bağımlılıksız pivot tablo ve grafik bileşeni. Tek dosyadır (`pivot-studyo.js`, ~110 KB), stillerini kendisi ekler, internet bağlantısı gerektirmez. Kapalı ağda çalışır.
+Web uygulamalarına gömülebilen, bağımlılıksız pivot tablo ve grafik bileşeni. İnternet bağlantısı gerektirmez, kapalı ağda çalışır.
+
+### Dosyalar
+
+| Dosya | Ne işe yarar |
+|---|---|
+| `pivot-studyo.js` | Tam sürüm. Stilleri içinde gömülüdür; tek başına yeterlidir. |
+| `pivot-studyo.slim.js` | Stilsiz sürüm. Stilleri yanındaki `pivot-studyo.css` dosyasından alır. |
+| `pivot-studyo.css` | Stil dosyası. İsterseniz kendi kopyanızı düzenleyip kullanabilirsiniz. |
+| `pivot-studyo-yardim.html` | Yardım içeriği (HTML). Tarayıcıda doğrudan okunabilir, düzenlenip `helpUrl` ile yüklenebilir. |
+| `pivot-studyo-yardim.json` | Aynı yardım içeriği JSON biçiminde. |
+
+Yardım dosyaları isteğe bağlıdır: verilmezse kütüphanedeki yerleşik yardım kullanılır.
 
 ## Hızlı başlangıç
 
@@ -27,7 +39,8 @@ Modül olarak da kullanılabilir (UMD): `const PivotStudyo = require('./pivot-st
 | `url` | metin | Veriyi bu adresten getirir (JSON veya CSV). |
 | `request` | nesne | `url` için: `{ method, headers, body, path, credentials }`. `path`: JSON içindeki dizi yolu (ör. `"value"`, `"data.items"`). |
 | `name` | metin | Veri kümesinin adı (başlıkta ve dosya adlarında görünür). |
-| `fieldTypes` | nesne | Tür zorlama: `{ 'Sipariş No': 'text', 'Tarih': 'date', 'Tutar': 'number' }`. Verilmezse otomatik algılanır. |
+| `fieldTypes` | nesne / fonksiyon | Tür zorlama. Tam ad, joker (`'*_NO'`, `'*TARIH*'`) veya düzenli ifade (`'/_ID$/'`) kullanılabilir; büyük/küçük harf duyarsız. Değer `text`/`number`/`date` ya da veritabanı tipi (`VARCHAR2`, `NUMBER`, `DATE`…). Fonksiyon da olabilir: `name => …`. Ayrıntı: "Alan türleri". |
+| `typeDetect` | `'auto'` / `'native'` | `auto` (varsayılan): değerlerin içeriğine bakar. `native`: yalnızca JSON'daki gerçek tipe bakar — sayı → sayı, ISO tarih (`2026-01-15`, `2026-01-15T10:00:00`) → tarih, diğer her metin → metin. |
 | `layout` | nesne | Başlangıç düzeni (aşağıda). |
 | `calculatedFields` | dizi | Hesaplanan alanlar: `[{ name, formula, level, type }]`. Aşağıdaki "Hesaplanan alanlar" bölümüne bakın. |
 | `view` | `'table'` \| `'chart'` \| `'raw'` | Başlangıç görünümü. |
@@ -41,6 +54,7 @@ Modül olarak da kullanılabilir (UMD): `const PivotStudyo = require('./pivot-st
 | `title` | metin | Başlık çubuğundaki ad. |
 | `showHeader` | boolean | `false`: üst çubuğun tamamını gizler. |
 | `showSource` / `showViews` / `showExport` | boolean | Veri Kaynağı, Görünümler ve Dışa Aktar düğmeleri (`showReports`, `showViews` ile aynıdır). Çalışırken `setVisible` ile değiştirilebilir. |
+| `showBackup` | boolean | `false`: **Yedek** düğmesini gizler (yedekleme yine koddan yapılabilir). |
 | `showPanel` | boolean | `false`: soldaki Alanlar + Değerler paneli kapalı başlar. |
 | `showPanelButton` | boolean | `false`: kullanıcının paneli açıp kapattığı **Panel** düğmesini gizler. |
 | `showThemes` | boolean | `false`: **Tema** düğmesini gizler (tema yine koddan değiştirilebilir). |
@@ -48,12 +62,33 @@ Modül olarak da kullanılabilir (UMD): `const PivotStudyo = require('./pivot-st
 | `showSample` | boolean | `false`: "Örnek veri" seçeneğini gizler. |
 | `theme` | metin | Başlangıç teması: `'acik'`, `'koyu'`, `'lacivert'`, `'kum'`. Verilmezse kullanıcının son seçimi, o da yoksa `'acik'`. |
 | `rememberTheme` | boolean | `false`: kullanıcının tema seçimi tarayıcıda saklanmaz. |
+| `cssVariables` | nesne | CSS değişkenlerini değiştirir: `{ accent: '#7a1f5c', 'head-bg': '#3a0f2c' }` ("CSS'i kodla değiştirme"). |
+| `customCSS` | metin | Ek CSS kuralları; `:scope` bu bileşene daraltılır. |
+| `themes` | nesne | Ek temalar: `{ firma: { name, base, vars, chart } }`. |
+| `chartColors` | nesne | Grafik renkleri: `{ palette: [...], grid, text, … }`. |
+| `className` | metin | Kök öğeye ve pencere katmanına eklenecek ek sınıf. |
+| `cssUrl` | metin | Stil dosyasının adresi (verilirse gömülü stil yerine bu dosya yüklenir). |
+| `injectCSS` | boolean | `false`: kütüphane hiç stil eklemez (stili siz sağlarsınız). |
+| `helpUrl` | metin | Yardım içeriğini bu HTML/JSON dosyasından yükler. |
+| `help` | dizi / nesne | Yardım konuları: `[{ id, title, html }]`. |
+| `helpMode` | metin | `helpUrl` / `help` için: `'merge'` (varsayılan), `'replace'`, `'append'`. |
+| `helpHandler(konu, bilgi)` | fonksiyon | **?** veya Yardım tıklandığında çağrılır; `false` dönerse yerleşik yardım açılmaz. |
 | `emptyText` | metin | `showSource:false` iken veri gelmeden gösterilecek yazı. |
 | `notify` | boolean | `false`: "x kayıt yüklendi" bildirimini kapatır. |
 | `viewStorage` | nesne | Görünümleri tarayıcı yerine kendi sunucunuzda saklamak için: `{ list(), save(görünüm), remove(ad) }` (her biri Promise döndürebilir). Aşağıdaki örneğe bakın. |
 | `applyDefaultView` | boolean | `false`: varsayılan görünüm, veri yüklenince otomatik uygulanmaz. |
 | `overlayContainer` | öğe / seçici | Açılan pencerelerin (menüler, pencereler, yardım, ipuçları) ekleneceği yer. Varsayılan `document.body`; genellikle değiştirmeniz gerekmez. |
 | `storageKey` | metin | Kaydedilen raporlar için tarayıcı depolama anahtarı (her ekran için farklı verin). |
+| `maxColumnWidth` | sayı | Tabloda satır alanı sütunlarının otomatik genişlik üst sınırı (varsayılan 320 piksel). Uzun metin … ile kısaltılır. |
+| `wrapText` | boolean | `false`: tabloda **Metni kaydır** varsayılan olarak kapalı gelir (varsayılan: açık). |
+| `showChartHelp` | boolean | `false`: **📊 Grafik Yardımı** düğmelerini gizler (varsayılan: görünür). |
+| `thousands` | boolean | `true`: tüm sayı alanlarında binlik ayırıcı varsayılan olarak açık (varsayılan: kapalı, ör. 100000). |
+| `numberFormats` | nesne | Alan bazında sayı biçimi: `{ Tutar: { thousands: true, decimals: 2 }, Yıl: { thousands: false } }`. |
+| `settingsUrl` | metin | Kişisel ayarları sunucuda saklar (bkz. "Ayarları sunucuda saklama"). Tarayıcı verisi silinse de ayarlar kaybolmaz. |
+| `settingsStorage` | nesne | `settingsUrl` yerine kendi saklama kodunuz: `{ load(), save(belge) }` (Promise döndürebilir). |
+| `settingsRequest` | nesne | `settingsUrl` için: `{ headers, credentials, method }`. `headers` fonksiyon da olabilir. |
+| `syncConnection` | boolean | `true`: Web servisi bağlantı bilgisi de sunucuya yazılır (varsayılan: yerelde kalır, başlıklarda anahtar olabilir). |
+| `migrateLocalSettings` | boolean | `false`: sunucuda kayıt yokken tarayıcıdaki eski ayarları otomatik taşıma. |
 | `onChange(layout)` | fonksiyon | Kullanıcı düzeni her değiştirdiğinde. Düzeni sunucunuza kaydetmek için idealdir. |
 | `onCellClick(info)` | fonksiyon | Hücre tıklandığında. `false` döndürürseniz varsayılan detay penceresi açılmaz. |
 | `onData(info)` | fonksiyon | Veri yüklendiğinde: `{ name, records, fields }`. |
@@ -74,15 +109,11 @@ Modül olarak da kullanılabilir (UMD): `const PivotStudyo = require('./pivot-st
 - `sort`: `asc`, `desc`, `vdesc` (değere göre azalan), `vasc`
 - `grp` (tarih alanları): `y` yıl, `q` çeyrek, `ym` yıl-ay, `m` ay, `d` gün, `wd` haftanın günü
 - `agg`: `sum`, `count`, `avg`, `min`, `max`, `distinct`
-- `show`: `v` değer, `pg` % genel toplam, `pr` % satır toplamı, `pc` % sütun toplamı, `rr` satırlarda birikimli toplam, `rc` sütunlarda birikimli toplam
+- `show`: `v` değer, `pg` % genel toplam, `pr` % satır toplamı, `pc` % sütun toplamı
 - `__count`: "Kayıt Sayısı" alanı
 - `collapsed`, `hidden`: daraltılmış satır grupları ve gizlenen grafik serileri (görünümle birlikte saklanır).
 
-Birikimli toplam, filtre sonrası hücre değerlerini seçilen eksendeki mevcut sıralamada toplar; iç içe gruplarda her üst grup için yeniden başlar. Ara toplamlar kendi seviyelerinde birikir, genel toplamlar normal özet değeridir. Eksen yoksa normal değer gösterilir. Boş hücreler boş kalır; Toplam ve Adet dışındaki özetlerde hesaplanan hücre değerleri toplanır. Tarih alanlarının en küçük/en büyük özetleri biriktirilmez.
-
 ### Filtreler
-
-Filtre penceresinde değer listesi varsayılan olarak açılır. Bir değerin yanındaki **Yalnızca** düğmesi tüm diğer seçimleri kaldırır; aramayla değerleri bulabilir ve ardından **Uygula**'ya basabilirsiniz. Mevcut koşul filtreleri koşul sekmesinde açılır.
 
 Liste filtresi iki şekilde tanımlanabilir:
 
@@ -146,7 +177,7 @@ Tüm metotlar zincirlenebilir (örneği döndürür); `getX` ve `exportX` hariç
 | `showPanel()`, `hidePanel()`, `togglePanel()` | Alanlar + Değerler panelini açar / kapatır. |
 | `setTheme(ad)`, `getTheme()`, `getThemes()` | Tema değiştirir / okur / listeler (`[{ id, name }]`). |
 | `openHelp(konu)`, `closeHelp()`, `getHelpTopics()` | Yardım menüsünü belirli bir konuda açar. |
-| `on(olay, fn)`, `off(olay, fn)` | `change`, `cellClick`, `data`, `error`, `theme`, `visibility`, `viewSaved`, `viewApplied`, `viewDeleted`, `destroy` |
+| `on(olay, fn)`, `off(olay, fn)` | `change`, `cellClick`, `data`, `error`, `theme`, `visibility`, `viewSaved`, `viewApplied`, `viewDeleted`, `dashboardChange`, `backupCreated`, `backupRestored`, `destroy` |
 | `refresh()` | Yeniden çizer. |
 | `diagnose()` | Pencere konumlandırma sorunlarını incelemek için tanı bilgisi döndürür ve konsola yazar: bileşenin üst öğelerinde `transform`, `filter`, `zoom`, `overflow` gibi özellikler, sayfanın quirks modunda olup olmadığı vb. |
 | `destroy()` | Bileşeni ve olay dinleyicilerini kaldırır. |
@@ -312,6 +343,107 @@ PivotStudyo.create('#rapor', {
 
 Görünüm nesnesi düz JSON'dur (`getCurrentView()` ile aynı yapı, ayrıca `name`, `saved`, `default`); olduğu gibi saklayıp geri döndürmeniz yeterlidir.
 
+## Ayarları sunucuda saklama (yedeğe gerek kalmadan)
+
+Kişisel ayarlar varsayılan olarak tarayıcıda saklanır ve tarayıcı verisi silinince kaybolur. `settingsUrl` verildiğinde **tüm kişisel ayarlar** (görünümler ve varsayılan görünüm, hesaplanan alanlar, koşullu biçimler ve grafik tasarımları dahil düzenler, panolar, tema) kullanıcının sunucudaki kaydına yazılır. Kullanıcının bir şey yapması gerekmez:
+
+```js
+PivotStudyo.create('#rapor', {
+  storageKey: 'satis-raporu',                       // ekran başına ayrı ayar belgesi
+  settingsUrl: '/api/pivot-ayarlar/satis-raporu'    // kullanıcı, sunucuda oturumdan belirlenir
+});
+```
+
+**Nasıl çalışır**
+- Açılışta ayarlar sunucudan okunur. Her değişiklik ~1 sn sonra sunucuya yazılır; sayfa kapanırken bekleyen değişiklik de gönderilir.
+- Tarayıcı yalnızca **önbellek** olarak kullanılır. Sunucu geçici olarak erişilemezse son kopya ile çalışmaya devam edilir, değişiklikler kaybolmaz ve sunucu dönünce otomatik gönderilir (5 sn, 15 sn, 1 dk, 5 dk aralıklarla yeniden denenir).
+- Sunucuda kullanıcının kaydı yoksa (ilk kullanım), tarayıcıdaki eski ayarları otomatik olarak sunucuya taşınır.
+- Sunucu saklama açıkken **Yedek** düğmesi varsayılan olarak gizlenir (`showBackup: true` ile gösterilebilir). Yedekleme API'leri çalışmaya devam eder.
+- Web servisi bağlantı bilgisi (başlıklarda erişim anahtarı olabileceği için) varsayılan olarak tarayıcıda kalır; `syncConnection: true` ile o da sunucuya yazılır.
+- Kod tarafında ayrıca `viewStorage` / `dashboardStorage` verdiyseniz, görünümler / panolar için onlar kullanılır.
+
+**Sunucu sözleşmesi** (iki uç yeterli)
+
+| İstek | Yanıt |
+|---|---|
+| `GET {settingsUrl}` | `200` + belge (JSON) veya kayıt yoksa `404` / `204` |
+| `PUT {settingsUrl}` (gövde: belge) | `200` veya `204` |
+
+Belge biçimi: `{ "format": "pivot-studyo-ayarlar", "version": 1, "storageKey": "satis-raporu", "updatedAt": "…", "settings": { … } }`. Sunucu belgeyi olduğu gibi saklayıp aynen geri döndürmelidir; içini yorumlaması gerekmez.
+
+> **Güvenlik:** Kullanıcı kimliğini istekten (URL, gövde) **değil**, sunucudaki oturumdan (Windows kimlik doğrulama, oturum çerezi vb.) alın. Böylece bir kullanıcı başkasının ayarlarını okuyamaz/değiştiremez.
+
+**Örnek Oracle tablosu**
+
+```sql
+CREATE TABLE PIVOT_KULLANICI_AYAR (
+  KULLANICI     VARCHAR2(100)  NOT NULL,
+  EKRAN         VARCHAR2(100)  NOT NULL,   -- storageKey
+  AYAR_JSON     CLOB           NOT NULL,
+  GUNCELLEME    TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT PK_PIVOT_KULLANICI_AYAR PRIMARY KEY (KULLANICI, EKRAN)
+);
+
+-- GET
+SELECT AYAR_JSON FROM PIVOT_KULLANICI_AYAR WHERE KULLANICI = :kullanici AND EKRAN = :ekran;
+
+-- PUT
+MERGE INTO PIVOT_KULLANICI_AYAR t
+USING (SELECT :kullanici KULLANICI, :ekran EKRAN FROM dual) s
+   ON (t.KULLANICI = s.KULLANICI AND t.EKRAN = s.EKRAN)
+ WHEN MATCHED THEN UPDATE SET t.AYAR_JSON = :json, t.GUNCELLEME = SYSTIMESTAMP
+ WHEN NOT MATCHED THEN INSERT (KULLANICI, EKRAN, AYAR_JSON) VALUES (s.KULLANICI, s.EKRAN, :json);
+```
+
+**Kendi saklama kodunuzla** (ör. mevcut bir servis katmanınız varsa):
+
+```js
+PivotStudyo.create(el, {
+  settingsStorage: {
+    load: () => benimServis.ayarOku('satis-raporu'),        // belge veya null
+    save: belge => benimServis.ayarYaz('satis-raporu', belge)
+  }
+});
+```
+
+**Durum ve olaylar**
+
+```js
+pv.getSettingsStatus();   // { mode: 'server' | 'offline' | 'loading' | 'local', dirty, lastLoaded, lastSaved, error }
+await pv.syncSettings();  // bekleyen değişiklikleri hemen gönder (true/false)
+await pv.reloadSettings();// sunucudan yeniden oku
+await pv.settingsReady(); // ilk okuma bitene kadar bekle
+pv.on('settingsSaved', d => …); pv.on('settingsError', d => …); pv.on('settingsLoaded', d => …);
+```
+
+Aynı kullanıcı aynı ekranı iki sekmede/bilgisayarda aynı anda değiştirirse son kaydedilen geçerli olur.
+
+## Ayarları yedekleme ve geri yükleme
+
+Görünümler, panolar, tema ve son Web/API bağlantısı varsayılan olarak tarayıcıda (`storageKey` önekiyle) saklanır. Tarayıcı verileri silinirse kaybolmamaları için kullanıcı üst çubuktaki **Yedek ▾** menüsünden tek bir `.json` dosyası indirir ve gerektiğinde **Yedekten geri yükle** ile yükler. Yedek dosyası uygulamanın üzerine sürüklenip bırakılarak da yüklenebilir.
+
+Yedeğe giren bölümler (veri **girmez**):
+
+| Bölüm | İçerik |
+|---|---|
+| `views` | Kayıtlı görünümler (varsayılan görünüm işaretiyle) |
+| `dashboards` | Panolar: bileşenler, tasarım, dilimleyiciler, seçili pano |
+| `workspace` | O anki çalışma düzeni: satırlar, sütunlar, değerler, filtreler, hesaplanan alanlar, koşullu biçimler, grafik tasarımı |
+| `theme` | Seçili tema |
+| `connection` | Son Web/API bağlantısı (adres, yöntem, JSON yolu). İstek başlıkları yetki anahtarı içerebileceği için yalnızca kullanıcı işaretlerse eklenir. |
+
+Geri yüklerken bölümler tek tek seçilebilir. **Birleştir** mevcutları korur, aynı adlı görünümlerin ve aynı kimlikli panoların üzerine yazar; **Değiştir** seçilen bölümlerdeki mevcut görünüm ve panoları silip yedektekileri yükler. Veri henüz yüklenmemişse çalışma düzeni veri yüklendiğinde uygulanır. Özel `viewStorage` / `dashboardStorage` kullanıyorsanız yedekleme o depolardan okur ve onlara yazar.
+
+```js
+const yedek = await pv.exportSettings();                       // { type:'pivotStudyo.backup', version:1, created, parts:{…} }
+await pv.downloadSettings({ includeHeaders: false });          // dosya olarak indir
+await pv.importSettings(yedek, { mode: 'merge', parts: ['views', 'dashboards'] });   // mode: 'merge' | 'replace'
+pv.openBackup(); pv.openRestore();                             // pencereleri açar
+pv.getLastBackupDate();                                         // son yedek tarihi (ISO) veya null
+```
+
+Olaylar: `backupCreated`, `backupRestored`. Yedeği sunucuda saklamak isterseniz `exportSettings()` çıktısını kendi servisinize gönderip `importSettings()` ile geri yükleyebilirsiniz.
+
 ## Görünüm, temalar ve yardım
 
 ```js
@@ -334,6 +466,253 @@ pv.getHelpTopics();                                   // [{ id, title }, …]
 Temalar tablo, menüler, pencereler ve grafik renklerini birlikte değiştirir. Kullanıcı da üst çubuktaki **Tema** düğmesinden seçebilir.
 
 Yardım konuları: `baslangic`, `kaynak`, `alanlar`, `duzen`, `degerler`, `gosterim`, `tarih`, `siralama`, `filtre`, `tablo`, `grafik`, `detay`, `rapor`, `disa`, `gorunum`, `ipucu`. Arayüzdeki **?** işaretleri (Alanlar, Satırlar, Sütunlar, Değerler, özetleme ve gösterim menüleri, tarih gruplama, sıralama, filtre penceresi ve filtre çubuğu, tablo ve grafik seçenekleri, veri kaynağı, raporlar, dışa aktarma, detay ve tema menüsü) ilgili konuyu açar. Yardım penceresinde konu listesi ve arama kutusu vardır.
+
+## Pano bileşenleri
+
+`addWidget(tanım, pano)` ile veya panoda **＋ Bileşen ▾** menüsünden eklenir. Ortak alanlar: `type`, `title`, `w` (1–12 sütun), `h` (yükseklik birimi), `D` (renk/biçim), `L.filters` (bileşene özel filtre).
+
+| `type` | Ne gösterir | Ayar nesnesi |
+|---|---|---|
+| `chart` | 19 grafik türü | `L: { rows, cols, vals, chart, max }`, `D` |
+| `kpi` | Tek sayı, eğilim, dönem / hedef karşılaştırması | `K: { f, agg, dateF, grain, cmp, target, good }` |
+| `table` | Pivot tablo | `L`, `T: { heat, tot, wrap, cf }` |
+| `text` | Not | `X: { body, size, align }` |
+| `progress` | Hedef ilerlemesi: halka, kadran veya çubuk | `P: { f, agg, tmode: 'fixed'\|'field', target, targetF, tagg, style: 'ring'\|'gauge'\|'bar', good: 'up'\|'down' }` |
+| `rank` | Sıralama (İlk N): madalya, çubuk, pay | `R: { cat, f, agg, n, order: 'desc'\|'asc', share }` |
+| `insight` | Öne çıkanlar: otomatik cümleler | `I: { f, agg, cat, dateF, grain, n }` |
+| `calendar` | Takvim ısı haritası (günlük) | `C: { dateF, f, agg, year }` |
+| `list` | Kayıt listesi | `Lst: { cols: [...], sort, dir, n }` |
+| `header` | Bölüm başlığı | `X: { body, sub, icon, style: 'band'\|'soft'\|'line', align }`, `D.color` |
+| `image` | Görsel / logo | `G: { src, fit: 'contain'\|'cover', cap }` (`src`: adres veya `data:image/...`) |
+
+```js
+await pv.addWidget({ type: 'header', w: 12, h: 1, X: { body: 'Satış performansı', icon: '📈', style: 'band' } });
+await pv.addWidget({ type: 'progress', w: 3, h: 3, title: 'Yıllık ciro hedefi',
+  P: { f: 'Tutar', agg: 'sum', tmode: 'fixed', target: 100000000, style: 'ring' } });
+await pv.addWidget({ type: 'rank', w: 4, h: 4, R: { cat: 'Satış Temsilcisi', f: 'Tutar', agg: 'sum', n: 5 } });
+await pv.addWidget({ type: 'insight', w: 6, h: 4, I: { f: 'Tutar', agg: 'sum', cat: 'Bölge', dateF: 'Tarih' } });
+await pv.addWidget({ type: 'calendar', w: 12, h: 3, C: { dateF: 'Tarih', f: 'Tutar', agg: 'sum' } });
+await pv.addWidget({ type: 'list', w: 12, h: 4, Lst: { cols: ['Sipariş No', 'Tarih', 'Ürün', 'Tutar'], sort: 'Tutar', dir: 'desc', n: 10 } });
+```
+
+Tüm bileşenler dilimleyicilerle ve çapraz filtreyle süzülür, yedeğe ve pano dışa aktarımına dahildir, **PNG** çıktısına çizilir. Gömülü görseller pano kaydının boyutunu büyütür; ~500 KB altı dosyalar önerilir.
+
+## Grafik Yardımı (grafik kılavuzu)
+
+Yardım menüsünden ayrı, grafiklere özel bir kılavuzdur. Grafik araç çubuğundaki, pano araç çubuğundaki ve Tasarım penceresindeki **📊 Grafik Yardımı** bağlantısıyla açılır. İçeriği:
+
+- **Doğru grafiği seçme:** amaca göre tür seçimi tablosu ve genel kurallar.
+- **Görsel özellikler:** aynı grafiğin beş efektle (düz, gölgeli, 3B, silindir, parıltı) canlı karşılaştırması; palet, açıklama, animasyon, sayı biçimi, eksenler, hedef çizgisi, tema ve panoya taşıma.
+- **19 grafik türü:** her biri için canlı örnek (kütüphanenin kendi motoruyla çizilir, dış dosya gerektirmez), ne zaman kullanılır / kaçının, Satırlar–Sütunlar–Değerler yerleşimi, kurulum adımları, görsel ipuçları ve **Bu grafiği kullan** düğmesi (mevcut verinizi o türle çizer).
+
+```js
+pv.openChartHelp();          // açık grafik türünün sayfasıyla açılır
+pv.openChartHelp('funnel');  // belirli tür; 'sec' = seçim rehberi, 'gorsel' = görsel özellikler
+pv.closeChartHelp();
+pv.getChartTypes();          // [{ id, name, group, uses }]
+PivotStudyo.create(el, { showChartHelp: false });   // düğmeleri gizle
+```
+
+## Hedef takibi grafikleri ve 3B efekt
+
+Grafik türleri (`chart`): `bar`, `stack`, `stack100`, `hbar`, `line`, `area`, `barline`, `pie`, `donut`, `treemap`, `heatmap` ve hedef takibi için:
+
+| Tür | Ne gösterir | Veri |
+|---|---|---|
+| `radar` | Her köşe bir kategori; hedef (`design.target`) kesikli çokgen | Satır: hedef adı · Değer: tamamlanma % |
+| `gauge` | Her kategori için bir kadran; hedef ve üstü yeşil, `warnRatio` (varsayılan 0,8) × hedef üstü sarı, altı kırmızı | Satır: hedef · Değer: % |
+| `bullet` | Hedef / gerçekleşen / aşım çubuğu, sağda hedefe göre % | 1 değer: `design.target` hedef olur · 2 değer: ikincisi satır hedefi |
+| `waterfall` | Dönemlik artışlar ve toplam | Satır: dönem · `design.wfCum: true` → değerler kümülatifse farkları alınır |
+| `pie3d` | Eğik, kalınlıklı 3B pasta (`design.tilt` 0,3–0,9 eğim) | Tek seri |
+| `rose` | Gül / kutupsal alan: eşit açılı dilimler, yarıçap değere göre | Tek seri |
+| `funnel` | Huni: adımlar arası düşüş, sağda ilk adıma göre % | Satır sırası = adım sırası |
+| `lollipop` | Çizgi + daire; `design.target` verilirse yeşil/sarı/kırmızı | Tek seri |
+
+Efekt (`design.fx`): `''` düz, `'shadow'` gölgeli, `'3d'` derinlik ve ışık (çubuklarda üst/yan yüz, pasta/halkada kalınlık, işaretçilerde küre), `'cylinder'` silindir çubuklar, `'glow'` parıltı (neon; koyu temada en iyi). `design.anim: true` grafik açılırken çubukları büyütür, dilimleri belirtir (hareket azaltma tercihi olan kullanıcılarda kapalıdır). Tasarım penceresinde **Efekt** seçeneğidir; panoda her bileşen için ayrı seçilebilir, PNG dışa aktarımına da yansır.
+
+```js
+pv.setLayout({ view: 'chart', chart: 'gauge',
+  rows: [{ f: 'OBJECTIVE_DESCRIPTION' }], vals: [{ f: 'COMPLETED_PERCENTAGE', agg: 'max', label: 'Tamamlanma %' }],
+  design: { target: 100, suffix: ' %', fx: '3d' } });
+```
+
+Değer alanlarına `label` verilerek tablo başlıklarında, açıklamalarda ve ipuçlarında görünen ad değiştirilebilir (ör. `label: 'Gerçekleşen'`).
+
+## Sayı biçimi (alan bazında)
+
+Sayılar varsayılan olarak **binlik ayırıcı olmadan** gösterilir (100000; ondalık ayırıcı virgül). Kullanıcı sayı alanına tıklayıp menüdeki **Sayı biçimi** bölümünden o alan için binlik ayırıcıyı açabilir ve ondalık basamağı seçebilir (Oto = araç çubuğundaki Ondalık ayarı). Biçim tablo, grafik değer etiketleri, pano, filtre listeleri ve ham veride geçerlidir; görünümle ve yedekle birlikte saklanır. Grafik eksenleri kısaltılmış biçimde (ör. 2,3 Mn) kalır.
+
+```js
+pv.setNumberFormat('TUTAR', { thousands: true, decimals: 2 });
+pv.setNumberFormat('YIL', { thousands: false });
+pv.setNumberFormat('TUTAR', null);        // varsayılana dön
+pv.getNumberFormats();                    // { TUTAR: { thousands: true, decimals: 2 } }
+pv.setDefaultThousands(true);             // tüm alanlar için varsayılanı değiştir
+// Kayıt Sayısı için alan adı: '__count'
+```
+
+## Tablo sütun genişlikleri
+
+Tabloda başlığın sağ kenarı sürüklenerek sütun daraltılıp genişletilebilir; çift tıklama otomatik genişliğe döndürür. Uzun metinli satır alanları varsayılan olarak `maxColumnWidth` (320 px) ile sınırlanır. **Metni kaydır** seçeneği (varsayılan açık) sığmayan metni Excel'deki gibi alt satırlara kaydırır; kapatılırsa metin … ile kısaltılır ve fareyle üzerine gelince tamamı görünür. Koddan: `pv.setLayout({ opts: { wrap: false } })`; panodaki tablolarda bileşen ayarlarında ayrı seçenektir. Bir değer sütunu daraltıldığında aynı değer alanının tüm sütunları birlikte değişir. Genişlikler görünüme, panoya eklenen tabloya ve yedeğe dahildir.
+
+```js
+pv.setColumnWidths({ 'OBJECTIVE_DESCRIPTION': 260, 'COMPLETED_PERCENTAGE': 110 });  // alan adıyla
+pv.setColumnWidths({ 'r:Bölge': 140, 'v:Tutar|sum|v': 120 });                      // tam anahtarla
+pv.getColumnWidths();     // { 'r:Bölge': 140, … }
+pv.resetColumnWidths();
+pv.on('columnResized', d => console.log(d.key, d.width));
+```
+
+## CSS'i kodla değiştirme
+
+Stil dört katmanda değiştirilebilir. Hepsi yalnızca o bileşen örneğini etkiler (sayfada iki pivot varsa birbirine karışmaz).
+
+### 1) Ayrı CSS dosyası
+
+```html
+<link rel="stylesheet" href="/static/pivot-studyo.css">      <!-- kendi düzenlediğiniz kopya olabilir -->
+<script src="/static/pivot-studyo.slim.js"></script>          <!-- veya pivot-studyo.js -->
+```
+
+- Kütüphane stilin sayfada olup olmadığını **dosya adına bakmadan** anlar. Dosya adı değişmiş olsa da, başka bir CSS içinden `@import` ile ya da paketleyiciyle (`import './pivot-studyo.css'`) eklenmiş olsa da gömülü stili tekrar eklemez.
+- Kütüphane kendi stilini eklemek zorunda kalırsa `<head>`'in **en başına** ekler. Böylece sayfanızdaki CSS dosyaları her zaman sonra gelir ve kütüphane stilinin üstüne yazabilir. Script'i CSS'ten önce ya da sonra yüklemeniz fark etmez.
+- `pivot-studyo.slim.js` sayfada stil bulamazsa kendi bulunduğu klasördeki `pivot-studyo.css` dosyasını yükler. Bu, `<script type="module">` ve `import` ile yüklemede de çalışır. Paketleyicide (webpack, vite vb.) dosyanın yeri bilinemediği için orada CSS'i kendiniz ekleyin veya `cssUrl` verin.
+- Dosya adı veya yeri farklıysa: `PivotStudyo.create(el, { cssUrl: '/assets/rapor.css' })`. Yüklenemezse konsola hata yazılır.
+- Stil eklemeyi tamamen kapatmak için: `{ injectCSS: false }` (stilleri kendi paketleme sürecinizle veriyorsanız).
+
+**Kendi CSS dosyanızla değiştirme**
+
+```css
+/* firma-pivot.css — pivot-studyo.css'ten SONRA yüklenmesi yeterli */
+.pvs { --accent: #7a1f5c; --head-bg: #3a0f2c; --head-text: #fff; }   /* tüm temalarda geçerli */
+.pvs[data-pvs-theme="koyu"] { --accent: #e07bb0; }                     /* yalnızca Koyu temada */
+.pvs header { border-bottom: 3px solid var(--accent); }
+.pvs .pv th { font-size: 13px; }
+```
+
+Hazır temaların renkleri de CSS dosyasında `.pvs:where([data-pvs-theme="koyu"])` kurallarıyla tanımlıdır; düşük öncelikli oldukları için `.pvs { … }` ile yazdığınız değerler tüm temalarda geçerli olur. Yalnızca bir temayı değiştirmek için `.pvs[data-pvs-theme="…"]` kullanın. Açılan pencereler de `.pvs` sınıfını taşıdığı için aynı kurallar onlara da uygulanır.
+
+Not: Kodla verilen `setCSSVariables` / `cssVariables` değerleri, CSS dosyasındaki değerlerden önceliklidir.
+
+### 2) CSS değişkenleri (renkler)
+
+```js
+PivotStudyo.create(el, {
+  cssVariables: { accent: '#7a1f5c', 'head-bg': '#3a0f2c', 'head-text': '#fff' }
+});
+
+pv.setCSSVariables({ accent: '#c0392b', 'z-cols': '#d4145a' });   // değiştir
+pv.setCSSVariable('--line', '#d0d7e2');                           // tek değişken ('--' yazmak isteğe bağlı)
+pv.setCSSVariables({ accent: null });                             // geri al (temanın değeri döner)
+pv.setCSSVariables({}, { replace: true });                        // tüm değişiklikleri sıfırla
+pv.getCSSVariables();                                             // sizin verdikleriniz
+pv.getCSSVariables({ computed: true });                           // ekrandaki son değerler
+PivotStudyo.cssVariables;                                         // tüm değişkenler ve varsayılanları
+```
+
+Verdiğiniz değişkenler tema değişse de korunur (temanın üstüne yazılır). Yalnızca belirli bir temayı değiştirmek istiyorsanız 4. maddedeki `addTheme` daha uygundur.
+
+### 3) Özel CSS kuralları
+
+```js
+pv.setCustomCSS(`
+  :scope .pv th        { font-size: 13px; }
+  :scope header        { border-bottom: 3px solid var(--accent); }
+  :scope .fld          { border-radius: 2px; }
+`);
+pv.addCustomCSS(':scope .pvs-modal .mb { max-height: 70vh; }');  // sona ekler
+pv.getCustomCSS(); pv.clearCustomCSS();
+// veya başlangıçta: { customCSS: '...' }
+```
+
+`:scope` yazdığınız yer otomatik olarak bu bileşen örneğine (ana alan ve açılan pencereler) daraltılır. `:scope` kullanmazsanız kural sayfadaki tüm Pivot Stüdyo bileşenlerini etkiler. Kök öğeye ek sınıf vermek için `{ className: 'firma-pivot' }` kullanabilirsiniz; bu sınıf açılan pencerelerin katmanına da eklenir.
+
+### 4) Kendi temanız ve grafik renkleri
+
+```js
+pv.addTheme('firma', {
+  name: 'Firma kurumsal',          // Tema menüsünde görünen ad
+  base: 'lacivert',                // eksik değerler bu temadan alınır (acik | koyu | lacivert | kum)
+  vars:  { accent: '#7a1f5c', 'head-bg': '#3a0f2c', 'head-text': '#ffffff' },
+  chart: { palette: ['#7a1f5c', '#e0a100', '#1f7a5c', '#2b6cb0'], grid: '#ece4ea' },
+  apply: true                      // hemen uygula
+});
+pv.removeTheme('firma');
+
+pv.setChartColors({ palette: ['#1f4e8c', '#e07b00', '#2e8b57'], text: '#222', grid: '#eee' });
+pv.setChartColors(null);           // grafik renklerini temaya bırak
+pv.getChartColors();
+// Başlangıçta: { themes: { firma: {...} }, theme: 'firma', chartColors: {...} }
+```
+
+Grafik renk anahtarları: `palette`, `bg`, `text`, `label`, `axis`, `faint`, `grid`, `zero`, `other`, `heat` (`'r,g,b'` biçiminde, ısı haritası için).
+
+Tüm stil ayarlarını tek seferde almak/vermek için `pv.getStyle()` / `pv.setStyle({ theme, cssVariables, customCSS, chartColors, themes })`. Bu sayede firma stilini bir JSON olarak saklayıp tüm sayfalarda aynen uygulayabilirsiniz.
+
+### CSS değişkenleri
+
+| Değişken | Varsayılan (açık tema) |
+|---|---|
+| `--bg` | `#f4f6f9` |
+| `--surface` | `#fff` |
+| `--soft` | `#f7f9fb` |
+| `--hover` | `#eef2f7` |
+| `--line` | `#e3e7ee` |
+| `--line2` | `#eef1f5` |
+| `--dash` | `#cfd6e0` |
+| `--text` | `#1d2430` |
+| `--text2` | `#394250` |
+| `--muted` | `#5b6575` |
+| `--faint` | `#8a93a3` |
+| `--accent` | `#257de0` |
+| `--accent-h` | `#1f6fc9` |
+| `--accent-soft` | `#e8f1fc` |
+| `--accent-ink` | `#1757ac` |
+| `--accent-line` | `#c9ddf6` |
+| `--danger` | `#d9363e` |
+| `--danger-soft` | `#fdecec` |
+| `--neg` | `#c0392b` |
+| `--ok` | `#007a62` |
+| `--gt` | `#eef3fa` |
+| `--gt2` | `#e4ecf7` |
+| `--tdate-bg` | `#fff1e8` |
+| `--tdate-fg` | `#b4501b` |
+| `--tcount-bg` | `#e6f7f2` |
+| `--tipbg` | `#1d2430` |
+| `--overlay` | `rgba(255,255,255,.6)` |
+| `--head-bg` | `#fff` |
+| `--head-text` | `#1d2430` |
+| `--head-muted` | `#5b6575` |
+| `--z-filt` | `#8a93a3` |
+| `--z-cols` | `#f47230` |
+| `--z-rows` | `#00a888` |
+| `--z-vals` | `#257de0` |
+| `--calc-fg` | `#5b3fd0` |
+
+
+Önemli olanlar: `accent` (ana renk), `head-bg` / `head-text` (üst çubuk), `bg` / `surface` (zemin), `text` / `muted` (yazı), `line` (çizgiler), `gt` / `gt2` (ara toplam ve genel toplam satırları), `z-cols` / `z-rows` / `z-vals` (Sütunlar / Satırlar / Değerler bölge renkleri), `neg` (negatif sayılar).
+
+## Yardımı ayrı dosyadan kullanma
+
+```js
+// HTML veya JSON dosyasından
+PivotStudyo.create(el, { helpUrl: '/static/pivot-studyo-yardim.html' });
+await pv.loadHelp('/static/pivot-studyo-yardim.json');
+await pv.loadHelp('/static/firma-ek-konular.html', { mode: 'merge' });
+
+// Koddan
+pv.setHelp([{ id: 'firma-sss', title: 'Sık sorulanlar', html: '<p>…</p>' }]);
+pv.setHelp({ filtre: '<p>Bizim filtre kurallarımız…</p>' }, { mode: 'append' });
+pv.getHelp();      // [{ id, title, html }, …] — dosyaya kaydedip düzenleyebilirsiniz
+pv.resetHelp();    // yerleşik yardıma dön
+```
+
+- **mode**: `'merge'` (varsayılan; aynı kimlikli konunun yerine geçer, yenileri sona eklenir), `'replace'` (yalnızca verilen konular kalır), `'append'` (aynı kimlikli konunun sonuna ekler).
+- **HTML biçimi**: her konu `<section data-help-id="filtre" data-title="Filtreler">…</section>`. `data-title` yoksa bölümdeki ilk başlık (h1–h3) konu adı olur. Konular arası bağlantı: `<a data-ht="kosullu">Koşullu biçimlendirme</a>`.
+- **JSON biçimi**: `[{ "id": "filtre", "title": "Filtreler", "html": "<p>…</p>" }, …]`.
+- Arayüzdeki **?** işaretleri konu kimliğiyle bağlıdır (`baslangic`, `kaynak`, `alanlar`, `hesaplanan`, `duzen`, `degerler`, `gosterim`, `tarih`, `siralama`, `filtre`, `tablo`, `kosullu`, `grafik`, `pano`, `tasarim`, `detay`, `rapor`, `disa`, `yedek`, `gorunum`, `ipucu`). Bu kimlikleri koruyun; olmayan bir kimlik istenirse ilk konu açılır.
+- Güvenlik: yüklenen içerikteki `<script>`, `<iframe>`, `<style>`, `on…=` olay öznitelikleri ve `javascript:` bağlantıları temizlenir. İçerik tamamen sizin kontrolünüzdeyse `{ sanitize: false }` ile kapatılabilir (başlangıçta `sanitizeHelp: false`).
+- Kendi yardım sisteminize yönlendirmek için: `{ helpHandler: (konu, bilgi) => { window.open('/kilavuz#' + konu); return false; } }`. `false` dönerse yerleşik pencere açılmaz.
 
 ## Kurumsal veriyle kullanım (ör. Oracle / IFS view'ları)
 
@@ -370,3 +749,121 @@ pv.diagnose();   // { version, quirksMode, overlayParent, viewport, ancestors: [
 - Bütün hesaplama tarayıcıda yapılır. Birkaç yüz bin satıra kadar akıcıdır; daha büyük veriler için sunucuda özetleyip gönderin.
 - Arayüz dili Türkçedir.
 - Stiller `.pvs` sınıfıyla sınırlandırılmıştır; sayfanızın stillerini etkilemez. Açılan pencereler `pvs-` önekli sınıflar kullanır ve her zaman ekranın ortasında açılır (Bootstrap gibi kütüphanelerin `.modal`, `.toast` sınıflarıyla çakışmaz).
+
+
+## Alan türleri (v1.15)
+
+Öncelik sırası: `setFieldTypes` ile verilenler → `fieldTypes` seçeneği → veriyle gelen kaynak tipleri → otomatik algılama (`typeDetect`).
+
+**1. Tek satırda kurallar (joker / düzenli ifade)**
+```js
+PivotStudyo.create(el, {
+  fieldTypes: {
+    '*_NO': 'text', '*_ID': 'text', '*PERIOD*': 'text',   // numara, kimlik, dönem alanları metin
+    '*_DATE': 'date', '*TARIH*': 'date',
+    '/^(QTY|AMOUNT|PRICE)/': 'number'
+  }
+});
+```
+
+**2. Yalnızca JSON'daki gerçek tipe güven**
+```js
+PivotStudyo.create(el, { typeDetect: 'native' });   // "1001" metin kalır, 1001 sayı olur
+```
+
+**3. Tipleri veriyle birlikte gönder (IFS / Oracle için önerilen)**
+Servis şu biçimlerden birini döndürürse tipler kaynaktan alınır, tahmin yapılmaz:
+```json
+{ "columns": [ {"name":"ORDER_NO","type":"VARCHAR2"}, {"name":"QTY","type":"NUMBER"}, {"name":"DUE_DATE","type":"DATE"} ],
+  "rows": [ ["A-1001", 5, "2026-01-15"], ... ] }
+```
+```json
+{ "headers": ["ORDER_NO","QTY"], "types": ["VARCHAR2","NUMBER"], "rows": [["A-1001",5]] }
+```
+`rows` dizi ya da nesne olabilir; sütun bilgisinde `name`/`COLUMN_NAME` ve `type`/`DATA_TYPE` adları tanınır. Oracle tipleri: `VARCHAR2/CHAR/CLOB` → metin, `NUMBER/INTEGER/FLOAT` → sayı, `DATE/TIMESTAMP` → tarih.
+
+Oracle tarafında sütun tipleri: `SELECT column_name, data_type FROM all_tab_columns WHERE table_name = 'GOREV_VIEW' ORDER BY column_id`
+
+**4. Sonradan toplu değiştirme**
+```js
+pv.setFieldTypes({ '*_NO': 'text', PERIOD: 'text' });   // yeniden yüklemelerde de geçerli kalır
+pv.setFieldTypes({ X: 'number' }, { keep: false });      // yalnızca mevcut veri için
+pv.on('fieldtypes', e => console.log(e.changed));
+```
+
+
+## Dilim vurgusu (v1.16)
+Pasta, halka, 3B pasta ve gül grafiklerde Tasarım penceresinde görünür; panodaki her grafik için ayrı ayarlanabilir.
+
+| Tasarım anahtarı | Değerler | Açıklama |
+|---|---|---|
+| `pop` | `'shift'` (varsayılan), `'scale'`, `'ring'`, `'none'` | Üzerine gelince: dışa kaydır, büyüt, dış halka (renkli yay), yok. Eski `false` değeri `'none'` sayılır. |
+| `popDim` | `true`/`false` | Üzerine gelinen dışındaki dilimler soluklaşır. |
+| `popCenter` | `true`/`false` | Yalnızca halka: ortadaki toplamın yerine dilimin değeri, adı ve payı gösterilir. |
+| `popClick` | `true`/`false` | Tıklanan dilim ayrık kalır; tekrar tıklayınca geri döner. |
+| `explode` | `''`, `'max'`, `'cat'`, `'all'` | Baştan ayrık çizilen dilim: en büyük, seçilen kategori, tümü. |
+| `explodeCat` | metin | `explode:'cat'` için kategori adı; birden çoksa virgülle (`'Ege, Akdeniz'`). |
+
+```js
+pv.setDesign({ pop: 'scale', popDim: true, popCenter: true, explode: 'max' });
+pv.addWidget({ type: 'chart', L: { rows:[{f:'Bölge'}], vals:[{f:'Tutar',agg:'sum'}], chart:'donut' },
+               D: { pop: 'ring', explode: 'cat', explodeCat: 'Marmara' } });
+```
+Ayrık dilimler (baştan ya da tıklanarak) PNG dışa aktarımına da yansır. Hareket azaltma tercihi olan kullanıcılarda geçişler animasyonsuzdur.
+
+
+## Tam ekran (v1.17–1.18)
+**Tablo ve grafik:** Araç çubuğundaki **⛶ Tam ekran** düğmesi tabloyu ya da grafiği tam ekrana alır. Uygulama başlığı ve durum çubuğu gizlenir; Alanlar paneli, araç çubuğu, filtre çubuğu ve Satırlar/Sütunlar alanları görünür kalır. Panel tam ekranda da **Panel** düğmesiyle açılıp kapatılabilir; böylece tam ekrandan çıkmadan alan eklenebilir. Tam ekrandayken Tablo / Grafik / Pano arasında geçilebilir. `pv.fullscreen(true|false)`, `pv.isFullscreen()`.
+
+**Pano:**
+Pano araç çubuğundaki **⛶ Tam ekran** düğmesi seçili panoyu tam ekranda gösterir; uygulama başlığı, alanlar paneli ve durum çubuğu gizlenir, pano tüm genişliği kullanır. Üstteki **Tablo / Grafik / Pano / Ham Veri** sekmeleri görünür kalır, tam ekrandan çıkmadan görünümler arasında geçilebilir. Dilimleyiciler, çapraz filtre, ipuçları ve bileşen düzenleme tam ekranda da çalışır.
+Çıkmak için **Esc** tuşuna ya da **✕ Tam ekrandan çık** düğmesine basın. Tarayıcı gerçek tam ekrana izin vermiyorsa (ör. izinsiz iframe) pano sayfayı kaplayan bir görünümde açılır; Esc ve düğme yine çalışır.
+
+```js
+pv.panoFullscreen(true);      // panoya geçer ve tam ekran yapar
+pv.panoFullscreen(false);     // tam ekrandan çıkar
+pv.isPanoFullscreen();        // true / false
+```
+Sayfanızda iframe içinde kullanıyorsanız gerçek tam ekran için iframe'e `allow="fullscreen"` ekleyin.
+
+
+## Alan görünen adları / takma ad (v1.19)
+Veritabanından gelen alan adları (ör. `REGION_CODE`) değişmeden kalır; tablolar, grafik başlıkları, açıklamalar, filtreler, dilimleyiciler, pano bileşenleri ve dışa aktarılan tablolar **görünen adlarla** gösterilir. Görünümler, filtreler ve panolar alanın kaynak adıyla saklandığı için ad değiştirmek kayıtlı hiçbir şeyi bozmaz.
+
+**Kullanıcı:** Alan listesinde alana tıklayıp **Görünen ad…**, satır/sütun çipi menüsünden **Görünen ad…** ya da listenin üstündeki **Aa Görünen adlar** düğmesi (tüm alanlar tek tabloda). Kaynak ad listede küçük gri yazıyla görünür.
+
+**Öncelik:** kullanıcının verdiği ad → koddan verilen ad → veriyle gelen ad → kaynak ad.
+
+**Kalıcılık:** Kullanıcı adları kişisel ayarlarda saklanır (`settingsUrl` varsa sunucuda). **Görünüm kaydedildiğinde** o anki adlar görünümle birlikte saklanır, görünüm açılınca geri yüklenir. Kullanıcı adları **Yedek ▾ → Ayarları yedekle** dosyasına da "Alan görünen adları" bölümü olarak eklenir (koddan verilen adlar koddan geldiği için yedeğe yazılmaz); geri yüklemede Birleştir aynı alanların adlarını günceller, Değiştir mevcut kullanıcı adlarını silip yedektekileri yükler.
+
+**Kod:**
+```js
+PivotStudyo.create(el, { fieldAliases: { REGION_CODE: 'Bölge', AMOUNT: 'Tutar (TL)' } });
+
+pv.setFieldAliases({ CHANNEL: 'Satış Kanalı' });                 // koddan (kullanıcı adı varsa o öncelikli)
+pv.setFieldAliases({ CHANNEL: 'Satış Kanalı' }, { override: true }); // kullanıcının o alana verdiği adı da kaldırır
+pv.setFieldAliases({ CHANNEL: 'Kanal' }, { user: true });        // kullanıcı adı olarak yaz
+pv.setFieldAlias('AMOUNT', 'Ciro');
+pv.getFieldAliases();      // { REGION_CODE: 'Bölge', ... } (geçerli adlar)
+pv.getFieldAlias('AMOUNT');
+pv.openAliasEditor('AMOUNT');
+pv.on('aliasChanged', m => console.log(m));
+```
+
+**Veriyle birlikte göndermek:** `columns` biçiminde `alias` / `caption` / `comments` / `label` verilirse görünen ad olarak kullanılır (Oracle'da `ALL_COL_COMMENTS.COMMENTS` bunun için idealdir):
+```json
+{ "columns": [ {"name":"REGION_CODE","type":"VARCHAR2","comments":"Bölge"}, {"name":"AMOUNT","type":"NUMBER","alias":"Tutar"} ],
+  "rows": [ ["Marmara", 120] ] }
+```
+`{ headers, types, aliases, rows }` biçiminde `aliases` dizi ya da nesne olabilir.
+
+
+## Uygulama adı ve kurum amblemi (v1.20)
+Başlıkta varsayılan ad **SDT ERP Pivot**'tur. Kod ile değiştirilebilir:
+```js
+PivotStudyo.create(el, {
+  title: 'SDT ERP Pivot',
+  logo: '/static/sdt-logo.svg'          // resim adresi, data:image/... adresi ya da doğrudan <svg>…</svg> metni
+});
+```
+Varsayılan olarak başlıkta SDT amblemi gösterilir; amblem dosyaya gömülüdür (dış bağlantı gerekmez) ve temanın yazı rengini alır, böylece açık ve koyu temalarda okunur. `logo` verilirse amblemin yerine geçer. Amblem başlıkta 24 px yüksekliğe sığdırılır. Kapalı ağda dış bağlantı gerekmemesi için amblemi kendi sunucunuzdan ya da data: adresi olarak verin. Tek dosyalık uygulamada (pivot-studyo-uygulama.html) aynı işi dosyadaki `BRAND_LOGO` sabiti görür.

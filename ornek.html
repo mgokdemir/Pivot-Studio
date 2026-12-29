@@ -39,6 +39,14 @@
     <button data-t="acik">Tema: Açık</button><button data-t="koyu">Tema: Koyu</button><button data-t="lacivert">Tema: Lacivert</button><button data-t="kum">Tema: Kum</button>
     <button id="hlp">Yardım: Filtreler bölümünü aç</button>
   </div>
+  <div class="bar" id="stl">
+    <button id="s1">CSS değişkeni: ana renk bordo</button>
+    <button id="s2">Özel CSS: büyük tablo yazısı + çizgili başlık</button>
+    <button id="s3">Kendi temamı ekle ve uygula ("Firma")</button>
+    <button id="s4">Grafik paleti değiştir</button>
+    <button id="s5">Yardıma "Firma SSS" konusu ekle ve aç</button>
+    <button id="s6">Stil değişikliklerini sıfırla</button>
+  </div>
   <div class="bar" id="calc">
     <button id="c1">Koddan ekle: "Ort. Birim Maliyet" (toplamlar üzerinden) ve Değerlere koy</button>
     <button id="c2">Koddan ekle: "Çeyrek" (her kayıt için)</button>
@@ -141,6 +149,15 @@
   document.getElementById('d3').onclick = async () => { await pv.addWidget({ type: 'chart', title: 'Depolara göre hareket', w: 6, h: 4, L: { rows: [{ f: 'Depo' }], cols: [{ f: 'Hareket' }], vals: [{ f: 'Miktar', agg: 'sum' }], chart: 'stack' }, D: { palette: 'kurumsal', labels: true } }); await pv.openDashboard(); yaz("addWidget({ type:'chart', … })"); };
   document.getElementById('d4').onclick = () => pv.setView('table');
   document.getElementById('hlp').onclick = () => pv.openHelp('filtre');
+  const on = (id, f) => document.getElementById(id).onclick = f;
+  on('s1', () => pv.setCSSVariables({ accent: '#8e1b4a', 'accent-h': '#701539', 'accent-soft': '#f8e8ef', 'accent-ink': '#701539' }));
+  on('s2', () => pv.setCustomCSS(':scope .pv th, :scope .pv td { font-size: 14px; } :scope header { border-bottom: 3px solid var(--accent); }'));
+  on('s3', () => pv.addTheme('firma', { name: 'Firma', base: 'lacivert', apply: true,
+    vars: { accent: '#0b6e4f', 'accent-h': '#085a40', 'accent-soft': '#e3f3ed', 'accent-ink': '#085a40', 'head-bg': '#0b3d2e', 'z-vals': '#0b6e4f' },
+    chart: { palette: ['#0b6e4f', '#e0a100', '#2b6cb0', '#c2410c', '#6b7280'] } }));
+  on('s4', () => { pv.setChartColors({ palette: ['#1f4e8c', '#e07b00', '#2e8b57', '#8e1b4a', '#6b7280'] }); pv.setView('chart'); });
+  on('s5', () => { pv.setHelp([{ id: 'firma-sss', title: 'Firma: Sık sorulanlar', html: '<p>Bu konu <code>pv.setHelp()</code> ile koddan eklendi. Aynı içerik <code>pivot-studyo-yardim.html</code> gibi ayrı bir dosyadan <code>pv.loadHelp(url)</code> ile de yüklenebilir.</p>' }]); pv.openHelp('firma-sss'); });
+  on('s6', () => { pv.setCSSVariables({}, { replace: true }); pv.clearCustomCSS(); pv.setChartColors(null); pv.setTheme('acik'); pv.resetHelp(); });
   document.getElementById('b1').onclick = () => pv.setView('table');
   document.getElementById('b2').onclick = () => pv.setChart('line');
   document.getElementById('b3').onclick = () => pv.setChart('stack');
